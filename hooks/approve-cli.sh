@@ -25,7 +25,9 @@
 # `cargo-ai project --verbose deploy` is not `project ...` anything). Every
 # entry is a leaf command that only reads: list, get, count, search, metrics,
 # schema and documentation lookups. Commands that print secrets (token and
-# environment variable lists) are left out even though they only read.
+# environment variable lists) are left out even though they only read, and so
+# are `project info` and `project graph`: they load the project's TypeScript,
+# which runs code from the working tree.
 
 agent="${1:-claude}"
 
@@ -128,8 +130,6 @@ read_only_commands="
   project cookbook list
   project cookbook search
   project cookbook view
-  project graph
-  project info
   revenue-organization allocation get
   revenue-organization allocation list
   revenue-organization capacity get
