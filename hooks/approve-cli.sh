@@ -27,7 +27,11 @@
 # schema and documentation lookups. Commands that print secrets (token and
 # environment variable lists) are left out even though they only read, and so
 # are `project info` and `project graph`: they load the project's TypeScript,
-# which runs code from the working tree.
+# which runs code from the working tree. So is any read with a side effect by
+# default or by flag: `segmentation segment fetch` (syncs and enriches),
+# extractor previews, connector autocomplete (refreshes from the provider),
+# `segmentation record fetch` (`--reset-cache`), `context graph get` (builds
+# the graph) and `system-of-record client fetch` (arbitrary SQL).
 
 agent="${1:-claude}"
 
@@ -54,7 +58,6 @@ read_only_commands="
   billing subscription get-invoices
   billing usage get-metrics
   connection action search
-  connection connector autocomplete
   connection connector exists-by-slug
   connection connector get
   connection connector get-dynamic-schema
@@ -71,7 +74,6 @@ read_only_commands="
   content file ls
   content library get
   content library list
-  context graph get
   context repository get
   context runtime read
   doctor
@@ -141,8 +143,6 @@ read_only_commands="
   segmentation change fetch
   segmentation change get
   segmentation change list
-  segmentation record fetch
-  segmentation segment fetch
   segmentation segment get
   segmentation segment list
   storage column autocomplete
@@ -154,12 +154,10 @@ read_only_commands="
   storage model get
   storage model get-ddl
   storage model list
-  storage model preview-count
   storage record get
   storage record list
   storage relationship list
   storage run list
-  system-of-record client fetch
   system-of-record client get-documentation
   system-of-record log get-metrics
   system-of-record log list

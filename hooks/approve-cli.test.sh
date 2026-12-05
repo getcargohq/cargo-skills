@@ -96,7 +96,7 @@ allowed 'cargo-ai storage model list'
 allowed 'cargo-ai orchestration run get --uuid 1234'
 allowed 'cargo-ai hosting worker logs list --worker-uuid abc --limit 20'
 allowed 'cargo-ai connection action search "find email"'
-allowed "cargo-ai segmentation segment fetch --uuid abc --filter '{\"kind\":\"and\"}'"
+allowed "cargo-ai orchestration run list --workflow-uuid abc --executions-filter '{\"conjonction\":\"and\"}'"
 allowed '  cargo-ai whoami'
 
 # --- Everything outside the list prompts --------------------------------------
@@ -115,6 +115,13 @@ prompts 'cargo-ai project deploy'
 prompts 'cargo-ai project plan'
 prompts 'cargo-ai project info'
 prompts 'cargo-ai project graph --project'
+# Reads with a side effect by default or by flag.
+prompts 'cargo-ai segmentation segment fetch --uuid abc'
+prompts 'cargo-ai storage model preview-count --dataset-uuid abc --slug x'
+prompts 'cargo-ai system-of-record client fetch --query "delete from t"'
+prompts 'cargo-ai connection connector autocomplete --connector-uuid abc --slug x --params "{}"'
+prompts 'cargo-ai segmentation record fetch --model-uuid abc --reset-cache'
+prompts 'cargo-ai context graph get'
 prompts 'cargo-ai login --oauth'
 prompts 'cargo-ai logout'
 prompts 'cargo-ai workspaceManagement token create --name bot'
