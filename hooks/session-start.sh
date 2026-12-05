@@ -18,9 +18,11 @@ printf '%s' "$PIN" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+$' || exit 0
 
 INSTALLED=""
 if command -v cargo-ai >/dev/null 2>&1; then
-  INSTALLED="$(cargo-ai --version 2>/dev/null | tr -d '[:space:]' || true)"
-  # Only a plain version goes into the JSON below.
-  printf '%s' "$INSTALLED" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+$' || INSTALLED="unknown"
+  # The first x.y.z in the output (some CLI versions print more than the bare
+  # version, as hooks/cargo-statusline.mjs also handles). Only that goes into
+  # the JSON below.
+  INSTALLED="$(cargo-ai --version 2>/dev/null | grep -Eo '[0-9]+\.[0-9]+\.[0-9]+' | head -n 1 || true)"
+  [ -n "$INSTALLED" ] || INSTALLED="unknown"
 fi
 [ "$INSTALLED" = "$PIN" ] && exit 0
 
