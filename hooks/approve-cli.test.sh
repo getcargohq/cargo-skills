@@ -142,6 +142,15 @@ prompts 'cargo-ai skills install'
 prompts 'cargo-ai log{in,}'
 prompts 'cargo-ai {login,whoami}'
 prompts 'cargo-ai storage model list --filter {x}'
+# zsh process substitution and glob qualifiers run code during expansion; a
+# parenthesis or glob character outside quotes prompts.
+prompts 'cargo-ai whoami =(id)'
+prompts 'cargo-ai whoami *(e:id:)'
+prompts 'cargo-ai whoami (id)'
+prompts 'cargo-ai storage model list --slug *'
+prompts 'cargo-ai storage model list --slug a?'
+prompts 'cargo-ai storage model list --slug [ab]'
+allowed 'cargo-ai storage model list --slug "(a*b?)[c]"'
 
 # --- A single command only -----------------------------------------------------
 

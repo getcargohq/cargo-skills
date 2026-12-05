@@ -231,15 +231,18 @@ verdict="$(printf '%s' "$cmd" | READ_ONLY_COMMANDS="$read_only_commands" awk '
     sq = sprintf("%c", 39)
   }
   {
-    # An unquoted brace is shell brace expansion: `cargo-ai log{in,}` runs
-    # `cargo-ai login`. Braces inside quotes (a JSON `--filter {...}`) are
+    # Unquoted expansion characters refuse the command. A brace is brace
+    # expansion (`cargo-ai log{in,}` runs `cargo-ai login`). A parenthesis
+    # opens a subshell, and in zsh a process substitution (`=(...)`) or a glob
+    # qualifier (`*(e:...:)`) that runs code during expansion. `*`, `?`, `[`
+    # and `]` are globs. Inside quotes (a JSON `--filter {...}`) all of them are
     # literal to the shell and pass.
     inq = ""
     for (i = 1; i <= length($0); i++) {
       c = substr($0, i, 1)
       if (inq != "") { if (c == inq) inq = ""; continue }
       if (c == sq || c == "\"") { inq = c; continue }
-      if (c == "{" || c == "}") exit
+      if (index("{}()*?[]", c) > 0) exit
     }
 
     line = $0
