@@ -10,6 +10,18 @@ The format is loosely based on [Keep a Changelog](https://keepachangelog.com/en/
 
 ## [Unreleased]
 
+### `cargo` 1.38.0, `cargo-gtm` 2.9.0, plugin 1.38.0: the approval hook approves a fixed list of read-only commands
+
+Anthropic's directory review of 1.37.0 asked for five changes in one release.
+
+- **A fixed list, not a short deny list.** `hooks/approve-cli.sh` approved every `cargo-ai` call outside a few gated words, so email sends, credit spend and card changes ran without a prompt, and a flag got past the deploy and token checks (`cargo-ai project --verbose deploy`). It now approves only the 146 read-only commands in `read_only_commands` (lists, gets, counts, searches, schema and documentation lookups), spelled as the first words after the binary with no flag before or between them. Commands that print secrets (`workspaceManagement token list`, `envVar list`, worker and app env lists) are left out. Everything else prompts.
+- **npx at an exact version only.** `npx -y @cargo-ai/cli@` followed by anything (a URL, a GitHub repo, `npm:` another package, `latest`) was approved. Only `@cargo-ai/cli@<major.minor.patch>` is now.
+- **One command, no pipes.** A pipeline helper could write a file with no prompt (`uniq - .envrc`). The helper list is gone: any `|`, `;`, `&`, redirection, `$`, backtick or backslash in the command, quoted or not, prompts.
+- **The session-start hook installs nothing.** It no longer runs `npm install -g` or updates the plugin, and never falls back to `latest`. When the installed CLI differs from `cargo/cli-version`, it tells the agent, which asks the user before installing that exact version. Plugin updates come from Claude Code. The router skill's manual refresh says the same: ask first, no `latest` fallback.
+- **`cargo-gtm/recipes/sales-navigator-extraction.md` is removed**, since it worked past the Sales Navigator per-search result cap. The playbook pitfall now says to tell the user the search returns only the first 1,000 accounts or 2,500 people and let them narrow it.
+
+`hooks/approve-cli.test.sh` is rewritten around the new rules, with fixtures for each case above.
+
 ### `cargo` 1.37.2, plugin 1.37.2: plugin installs get the credits fixes
 
 `cargo-gtm` 2.8.1 (#225) and 2.8.2 (#231) changed what agents say a miss costs without moving the plugin version, so plugin installs kept the older text. This release moves the plugin so they update. No content change beyond the version.

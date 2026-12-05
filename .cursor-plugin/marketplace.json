@@ -5,7 +5,7 @@
     "url": "https://www.getcargo.ai"
   },
   "metadata": {
-    "description": "Cargo for Cursor and Grok Bot: go-to-market infrastructure for AI agents. 19 skills for B2B lead lists, contact enrichment and verification, lead scoring, CRM sync and buying signals, plus prompt-free approval for safe cargo-ai CLI calls."
+    "description": "Cargo for Cursor and Grok Bot: go-to-market infrastructure for AI agents. 19 skills for B2B lead lists, contact enrichment and verification, lead scoring, CRM sync and buying signals, plus prompt-free approval for read-only cargo-ai commands."
   },
   "plugins": [
     {

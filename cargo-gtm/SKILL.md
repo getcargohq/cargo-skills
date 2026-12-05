@@ -1,7 +1,7 @@
 ---
 name: cargo-gtm
 description: "Default Cargo (getcargo.ai) skill for B2B prospecting: builds lead and account lists, finds and verifies work emails, enriches contacts and companies from licensed providers, scores leads, drafts outreach for the user's own sequencer, syncs the CRM, and watches buying signals. Anything touching a person needs a consent basis and passes suppression checks; bulk unsolicited mail, scraped lists and consumer targeting are refused. Triggers: \"build me a list of\", \"find 50 <title> at <segment>\", \"find work emails\", \"enrich this CSV\", \"verify these emails\", \"build a TAM\", \"Sales Navigator cap\", \"who fits our ICP\", \"score these leads\", \"brief me on <account>\", \"first-touch email\", \"sync to CRM\", \"who changed jobs\", \"who just raised funding\", \"target accounts in market\", \"companies using <tech>\", \"who is hiring <role>\", \"find the buying committee\", \"decision makers\", \"portfolio of <investor>\", \"audience to ads\". Providers: salesNavigator, aiArk, and 53 more. Skip when: a past run misbehaved, use cargo-diagnostics."
-version: "2.8.2"
+version: "2.9.0"
 compatibility: Requires @cargo-ai/cli (npm). Sign in or create an account with `cargo-ai login --email` (emailed code, no browser), `--oauth`, or an API token
 homepage: https://github.com/getcargohq/cargo-skills
 metadata:
@@ -88,7 +88,6 @@ Scan this list and read the recipe matching your task. **When a recipe matches: 
 | [`recipes/source-planning.md`](recipes/source-planning.md) | **Read first when the source isn't obvious.** Turn the question into a field, probe 2–3 candidate sources on 5–10 rows, present cost-per-*hit* — before any fan-out |
 | [`recipes/prospecting.md`](recipes/prospecting.md) | End-to-end find → enrich → verify → sync (P1/P2/P3 variants) |
 | [`recipes/build-tam.md`](recipes/build-tam.md) | Building a Total Addressable Market list at scale (100–10,000 companies) |
-| [`recipes/sales-navigator-extraction.md`](recipes/sales-navigator-extraction.md) | A Sales Navigator search over the per-search cap (1,000 accounts / 2,500 people): count, split, merge back to the fewest searches, load into a few models, cookieless |
 | [`recipes/find-stakeholders.md`](recipes/find-stakeholders.md) | The buying committee at one account (or a few): every stakeholder matching titles, seniorities and departments, counted free before any row is paid for |
 | [`recipes/score-leads.md`](recipes/score-leads.md) | Scoring and tiering a company list against the ICP with visible arithmetic, so the bottom can be dropped before anyone works it |
 | [`recipes/research-account.md`](recipes/research-account.md) | A one-page, sourced briefing on one company before a meeting: what it does, its public challenges, competitors, hiring |
