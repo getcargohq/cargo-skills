@@ -197,8 +197,13 @@ cargo-ai orchestration action execute-batch \
   --action '{"kind":"tool","templateSlug":"email_waterfall"}' \
   --records "$(rows /tmp/contacts.json | jq -c '[.[] | select(.cargo != "") | .domain as $d | (.cargo | fromjson)[] | {firstName: .first_name, lastName: .last_name, companyDomain: $d}]')" \
   --wait-until-finished > /tmp/emails.json
-# the address is in cargo_email; an empty cell is a row no provider covered
+
+# download the rows: the address is in cargo_email; an empty cell is a row no provider covered
+rows /tmp/emails.json > /tmp/found.json
+jq '[.[] | select(.cargo_email != "")] | length' /tmp/found.json   # hits, for the hit rate
 ```
+
+`/tmp/found.json` is what step 7 writes out.
 
 No tool in the workspace, or the user wants their own provider order? Hand-roll the chain in [`../references/waterfall-strategy.md`](../references/waterfall-strategy.md) instead.
 
@@ -206,7 +211,7 @@ No tool in the workspace, or the user wants their own provider order? Hand-roll 
 
 **Do not run this on step 5's output.** With `returns_catchalls` unset, the Find email tool only returns addresses `zeroBounce` graded `valid`, so verifying them again buys nothing and costs 0.2 a row. Step 6 exists for addresses that came from somewhere else (the user's own CSV, a CRM export, a scraped column) and for step 5's output in the one case where you set `returns_catchalls: true`. If every address in hand came out of step 5 on the default settings, skip to step 7.
 
-With such a list in `/tmp/unverified.json` (objects carrying an `email`), the preset **Verify email** tool costs 0.2 a row (`waterfall.verifyEmail` is 0.1 by hand):
+With such a list in `/tmp/unverified.json` (objects carrying an `email`; for step 5's catch-all output, `jq '[.[] | select(.cargo_email != "") | {email: .cargo_email}]' /tmp/found.json > /tmp/unverified.json`), the preset **Verify email** tool costs 0.2 a row (`waterfall.verifyEmail` is 0.1 by hand):
 
 ```bash
 cargo-ai orchestration action execute-batch \
