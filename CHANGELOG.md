@@ -10,6 +10,10 @@ The format is loosely based on [Keep a Changelog](https://keepachangelog.com/en/
 
 ## [Unreleased]
 
+### `cargo-gtm` 2.10.1, `cargo` 1.39.1, plugin 1.39.1: the consent clause says "passes suppression checks" again
+
+2.10.0 (#181) shortened the `cargo-gtm` description to stay under 1,024 characters and in doing so cut "passes suppression checks" to "suppression checks", which reads as a topic rather than a requirement. The verb is back. To pay for it, "syncs the CRM" becomes "syncs CRMs"; every trigger phrase is unchanged. The description is 1,022 characters.
+
 ### `cargo-gtm` 2.10.0, `cargo` 1.39.0, `cargo-mcp` 1.4.0, `cargo-diagnostics` 1.6.2, plugin 1.39.0: email, phone and verify jobs start with the workspace's preset tools
 
 Every workspace is seeded with read-only tools in a **Cargo Tools** folder, and three of them are the waterfalls these skills told agents to build by hand. Checked against getcargohq/cargo master (2026-10-24: `orchestration/services/template/templates/tools/index.ts`, seeded by `tool/syncAll.ts`) and CLI 1.0.129.
