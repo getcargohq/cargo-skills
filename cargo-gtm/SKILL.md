@@ -176,8 +176,8 @@ See [`provider-playbooks/`](provider-playbooks/) for per-provider deep dives —
 4. SIGNAL   → enrichCrm.getFunding                                   (1/record)
               + theirStack.searchJobs / builtwith.getDomainSummary   (0–0.5/record)
               + waterfall.detectJobChange                            (3/record)
-5. CONTACT  → Find email preset tool ({"kind":"tool"}) on rows step 3
-              left without an email; verifies before returning        (1.1 to 4 on a hit)
+5. CONTACT  → Find email preset tool (templateSlug email_waterfall)
+              on rows step 3 left without an email; verifies first   (1.1 to 4 on a hit)
 6. VERIFY   → addresses the tool did not return: Verify email
               preset tool (0.2) or waterfall.verifyEmail             (0.1/record)
 7. BACKFILL → peopleDataLabs.enrichPerson for non-email fields

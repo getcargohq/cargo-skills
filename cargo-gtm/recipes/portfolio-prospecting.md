@@ -101,14 +101,30 @@ batch_rows "$B" \
 
 ### Step 5 — Find emails
 
-Use the workspace's preset **Find email** tool, the multi-provider waterfall with a `zeroBounce` check on every hit ([`../references/waterfall-strategy.md`](../references/waterfall-strategy.md#start-here-the-workspaces-preset-tools)). Sample with `--limit 20` before the full batch.
+Use the workspace's preset **Find email** tool, the multi-provider waterfall with a `zeroBounce` check on every hit ([`../references/waterfall-strategy.md`](../references/waterfall-strategy.md#start-here-the-workspaces-preset-tools)). Sample 20 rows first. This is a quote, not the job:
 
 ```bash
+jq -c '[.[] | {firstName: .first_name, lastName: .last_name, companyDomain: .domain, linkedinUrl: .linkedin_profile_url}]' /tmp/contacts.json > /tmp/email-records.json
 B=$(cargo-ai orchestration action execute-batch \
   --action '{"kind":"tool","templateSlug":"email_waterfall"}' \
-  --records "$(jq -c '[.[] | {firstName: .first_name, lastName: .last_name, companyDomain: .domain, linkedinUrl: .linkedin_profile_url}]' /tmp/contacts.json)" \
+  --records "$(cat /tmp/email-records.json)" --limit 20 \
   --wait-until-finished | jq -r '.batch.uuid')
-batch_rows "$B" > /tmp/emails.json   # address in cargo_email
+batch_rows "$B" > /tmp/emails-sample.json   # address in cargo_email
+```
+
+Report the sample's hit rate and the credits it spent, quote the remaining rows at that rate, and **stop until the user approves**. Then run the rest: `--limit` takes the first N rows, so the rest is `.[20:]` and no row is billed twice.
+
+```bash
+if [ "$(jq 'length' /tmp/email-records.json)" -gt 20 ]; then
+  B=$(cargo-ai orchestration action execute-batch \
+    --action '{"kind":"tool","templateSlug":"email_waterfall"}' \
+    --records "$(jq -c '.[20:]' /tmp/email-records.json)" \
+    --wait-until-finished | jq -r '.batch.uuid')
+  batch_rows "$B" > /tmp/emails-rest.json
+else
+  echo '[]' > /tmp/emails-rest.json   # the sample was the whole job
+fi
+jq -s 'add' /tmp/emails-sample.json /tmp/emails-rest.json > /tmp/emails.json
 ```
 
 No tool in the workspace, or a custom provider order? Hand-roll the chain in [`../references/waterfall-strategy.md`](../references/waterfall-strategy.md).

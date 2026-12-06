@@ -235,25 +235,39 @@ The workspace's read-only **Find email** tool is the email waterfall, already bu
 ```bash
 # ONLY the rows step 4 left without an email (aiArk returns no output on a
 # miss, so every cargo_ column is empty). This gate is what keeps step 5 to
-# the 60-row residue instead of all 200.
+# the 60-row residue instead of all 200. Then sample 20 of them: a quote, not the job.
+jq -c '[.[] | select([to_entries[] | select(.key | startswith("cargo")) | .value] | all(. == ""))
+        | {firstName: .first_name, lastName: .last_name, companyDomain: .domain, linkedinUrl}]' \
+  /tmp/p2-prospect-enriched.json > /tmp/p2-residue.json
 B=$(cargo-ai orchestration action execute-batch \
   --action '{"kind":"tool","templateSlug":"email_waterfall"}' \
-  --records "$(jq -c '[.[] | select([to_entries[] | select(.key | startswith("cargo")) | .value] | all(. == ""))
-                       | {firstName: .first_name, lastName: .last_name, companyDomain: .domain, linkedinUrl}]' /tmp/p2-prospect-enriched.json)" \
+  --records "$(cat /tmp/p2-residue.json)" --limit 20 \
   --wait-until-finished | jq -r '.batch.uuid')
-curl -fsSL "$(cargo-ai orchestration batch download --uuid "$B" | jq -r .url)" > /tmp/p2-emails.csv
+batch_rows "$B" > /tmp/p2-emails-sample.json   # address in cargo_email
+```
+
+Report the sample's hit rate and the credits it spent, quote the remaining rows at that rate, and **stop until the user approves**. Then run the rest: `--limit` takes the first N rows, so the rest is `.[20:]` and no row is billed twice.
+
+```bash
+if [ "$(jq 'length' /tmp/p2-residue.json)" -gt 20 ]; then
+  B=$(cargo-ai orchestration action execute-batch \
+    --action '{"kind":"tool","templateSlug":"email_waterfall"}' \
+    --records "$(jq -c '.[20:]' /tmp/p2-residue.json)" \
+    --wait-until-finished | jq -r '.batch.uuid')
+  batch_rows "$B" > /tmp/p2-emails-rest.json
+else
+  echo '[]' > /tmp/p2-emails-rest.json   # the sample was the whole job
+fi
+jq -s 'add' /tmp/p2-emails-sample.json /tmp/p2-emails-rest.json > /tmp/p2-emails.json
 ```
 
 The address lands in `cargo_email`; nothing else comes back (no status, no provider). No tool in the workspace, or the user wants a custom provider order? Hand-roll the chain in [`../references/waterfall-strategy.md`](../references/waterfall-strategy.md) and verify its output with `waterfall.verifyEmail`.
 
 ### Step 5.5 — Coalesce the two email sources (free)
 
-Step 5 only ran on the residue, so its CSV holds 60 of the 200 leads. QA and write-back must see all 200, or the 140 aiArk already covered are silently dropped from the deliverable. aiArk nests its address under `cargo_email.` columns; the tool returns a flat `cargo_email`.
+Step 5 only ran on the residue, so its rows hold 60 of the 200 leads. QA and write-back must see all 200, or the 140 aiArk already covered are silently dropped from the deliverable. aiArk nests its address under `cargo_email.` columns; the tool returns a flat `cargo_email`.
 
 ```bash
-python3 -c 'import csv,json,sys; json.dump(list(csv.DictReader(open("/tmp/p2-emails.csv"))), sys.stdout)' \
-  > /tmp/p2-emails.json
-
 jq -n --slurpfile tool /tmp/p2-emails.json --slurpfile ai /tmp/p2-prospect-enriched.json '
   def ark_email:
     [to_entries[] | select((.key | startswith("cargo_email.")) and ((.value // "") | test("@"))) | .value]

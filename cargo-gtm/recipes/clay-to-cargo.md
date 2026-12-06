@@ -55,7 +55,7 @@ Costs are credits/record and are the pack's own priority stack. Confirm each aga
 | What the Clay column does | Cargo action | Cost |
 |---|---|---|
 | Find work email, **LinkedIn URL in hand** | `aiArk.enrichPerson` | 0.1 |
-| Find work email (a Clay email waterfall) | the workspace's **Find email** preset tool (`{"kind":"tool"}`) | 1.1 to 4 on a hit |
+| Find work email (a Clay email waterfall) | the workspace's **Find email** preset tool (`{"kind":"tool","templateSlug":"email_waterfall"}`) | 1.1 to 4 on a hit |
 | Find work email, name + domain, one provider | `FullEnrich.findEmail` | 1 |
 | Find work email, budget rung | `hunter.findEmail` | 0.5 |
 | Find work email, bulk last resort | `icypeas.findEmail` | 0.1 |
