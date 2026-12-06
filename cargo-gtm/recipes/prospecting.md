@@ -139,12 +139,15 @@ jq -n --slurpfile fe /tmp/p1-emails.json --slurpfile ai /tmp/p1-prospect-enriche
   def ark_email:
     [to_entries[] | select((.key | startswith("cargo_email.")) and ((.value // "") | test("@"))) | .value]
     | first // "";
-  ($fe[0] | map({key: .linkedinUrl, value: .cargo_email}) | from_entries) as $em
-  | [$ai[0][] | ark_email as $ark
+  # key on URL + name, so a blank or repeated LinkedIn URL cannot copy one
+  # address onto several leads
+  def k($l; $f; $n): [$l, $f, $n] | map(. // "") | join("|");
+  ($fe[0] | map({key: k(.linkedinUrl; .firstName; .lastName), value: (.cargo_email // "")}) | from_entries) as $em
+  | [$ai[0][] | ark_email as $ark | ($em[k(.linkedinUrl; .first_name; .last_name)] // "") as $tool
      | {first_name, last_name, company_name, linkedinUrl,
-        found_email: (if $ark != "" then $ark else ($em[.linkedinUrl] // "") end),
+        found_email: (if $ark != "" then $ark else $tool end),
         email_source: (if $ark != "" then "aiArk"
-                       elif ($em[.linkedinUrl] // "") != "" then "Find email tool"
+                       elif $tool != "" then "Find email tool"
                        else "" end)}]'
 ```
 
@@ -255,11 +258,14 @@ jq -n --slurpfile tool /tmp/p2-emails.json --slurpfile ai /tmp/p2-prospect-enric
   def ark_email:
     [to_entries[] | select((.key | startswith("cargo_email.")) and ((.value // "") | test("@"))) | .value]
     | first // "";
-  ($tool[0] | map({key: .linkedinUrl, value: .cargo_email}) | from_entries) as $em
-  | [$ai[0][] | ark_email as $ark
-     | . + {email: (if $ark != "" then $ark else ($em[.linkedinUrl] // "") end),
+  # key on URL + name + domain, so a blank or repeated LinkedIn URL cannot
+  # copy one address onto several leads
+  def k($l; $f; $n; $d): [$l, $f, $n, $d] | map(. // "") | join("|");
+  ($tool[0] | map({key: k(.linkedinUrl; .firstName; .lastName; .companyDomain), value: (.cargo_email // "")}) | from_entries) as $em
+  | [$ai[0][] | ark_email as $ark | ($em[k(.linkedinUrl; .first_name; .last_name; .domain)] // "") as $found
+     | . + {email: (if $ark != "" then $ark else $found end),
             email_source: (if $ark != "" then "aiArk"
-                           elif ($em[.linkedinUrl] // "") != "" then "Find email tool"
+                           elif $found != "" then "Find email tool"
                            else "" end)}]' > /tmp/p2-coalesced.json
 ```
 
@@ -350,12 +356,16 @@ B=$(cargo-ai orchestration action execute-batch \
   --action '{"kind":"tool","templateSlug":"email_waterfall"}' \
   --records "$RECORDS" --limit 20 --wait-until-finished | jq -r '.batch.uuid')
 batch_rows "$B" > /tmp/p3-sample.json   # address in cargo_email
+jq -c '.' <<<"$RECORDS" > /tmp/p3-records.json
+```
 
-# 4b. Report the sample's hit rate and the credits it actually spent, quote the
-#     rest of the residue at that rate, and WAIT for approval. Then the real
-#     batch, over the rows the sample did not cover (--limit takes the first N,
-#     so the rest is .[20:]). Stopping after 4a leaves 20 of the 80 rows done.
-#     A residue of 20 rows or fewer was finished by 4a: skip the second batch.
+**Stop here.** Report the sample's hit rate and the credits it actually spent, quote the rest of the residue at that rate, and wait for the user to approve before running the next block. Stopping after 4a leaves 20 of the 80 rows done.
+
+```bash
+# 4b. After approval only: the rows the sample did not cover (--limit takes
+#     the first N, so the rest is .[20:]). A residue of 20 rows or fewer was
+#     finished by 4a: skip the second batch.
+RECORDS=$(cat /tmp/p3-records.json)
 if [ "$(jq 'length' <<<"$RECORDS")" -gt 20 ]; then
   B=$(cargo-ai orchestration action execute-batch \
     --action '{"kind":"tool","templateSlug":"email_waterfall"}' \

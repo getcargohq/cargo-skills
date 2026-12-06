@@ -190,17 +190,30 @@ cargo-ai orchestration action execute-batch \
 
 ### Step 5 — (Optional) Find emails for the contacts
 
-Use the workspace's preset **Find email** tool: the multi-provider waterfall, with every found address checked by `zeroBounce` before it is returned ([`../references/waterfall-strategy.md`](../references/waterfall-strategy.md#start-here-the-workspaces-preset-tools)). Run it with `--limit 20` first and report the hit rate before the full batch.
+Use the workspace's preset **Find email** tool: the multi-provider waterfall, with every found address checked by `zeroBounce` before it is returned ([`../references/waterfall-strategy.md`](../references/waterfall-strategy.md#start-here-the-workspaces-preset-tools)). Sample 20 rows first. This is a quote, not the job:
+
+```bash
+rows /tmp/contacts.json | jq -c '[.[] | select(.cargo != "") | .domain as $d | (.cargo | fromjson)[] | {firstName: .first_name, lastName: .last_name, companyDomain: $d}]' > /tmp/email-records.json
+
+cargo-ai orchestration action execute-batch \
+  --action '{"kind":"tool","templateSlug":"email_waterfall"}' \
+  --records "$(cat /tmp/email-records.json)" --limit 20 \
+  --wait-until-finished > /tmp/emails-sample.json
+
+# download the rows: the address is in cargo_email; an empty cell is a row no provider covered
+rows /tmp/emails-sample.json > /tmp/found-sample.json
+jq '[.[] | select(.cargo_email != "")] | length' /tmp/found-sample.json   # hits out of 20
+```
+
+Report the sample's hit rate and the credits it spent, quote the remaining rows at that rate, and **stop until the user approves**. Then run the rest. `--limit` takes the first N rows, so the rest is `.[20:]` and no row is billed twice; with 20 rows or fewer, the sample was the whole job and `/tmp/found-sample.json` is the result.
 
 ```bash
 cargo-ai orchestration action execute-batch \
   --action '{"kind":"tool","templateSlug":"email_waterfall"}' \
-  --records "$(rows /tmp/contacts.json | jq -c '[.[] | select(.cargo != "") | .domain as $d | (.cargo | fromjson)[] | {firstName: .first_name, lastName: .last_name, companyDomain: $d}]')" \
-  --wait-until-finished > /tmp/emails.json
-
-# download the rows: the address is in cargo_email; an empty cell is a row no provider covered
-rows /tmp/emails.json > /tmp/found.json
-jq '[.[] | select(.cargo_email != "")] | length' /tmp/found.json   # hits, for the hit rate
+  --records "$(jq -c '.[20:]' /tmp/email-records.json)" \
+  --wait-until-finished > /tmp/emails-rest.json
+rows /tmp/emails-rest.json > /tmp/found-rest.json
+jq -s 'add' /tmp/found-sample.json /tmp/found-rest.json > /tmp/found.json
 ```
 
 `/tmp/found.json` is what step 7 writes out.
@@ -217,7 +230,8 @@ With such a list in `/tmp/unverified.json` (objects carrying an `email`; for ste
 cargo-ai orchestration action execute-batch \
   --action '{"kind":"tool","templateSlug":"email_validator"}' \
   --records "$(jq -c '[.[] | select((.email // "") != "") | {email}]' /tmp/unverified.json)" \
-  --wait-until-finished > /tmp/verified.json   # cargo_status, cargo_is_safe
+  --wait-until-finished > /tmp/verify-batch.json
+rows /tmp/verify-batch.json > /tmp/verified.json   # cargo_status, cargo_is_safe
 ```
 
 ### Step 7 — Write to model / export / push to CRM
