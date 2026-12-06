@@ -1,7 +1,7 @@
 ---
 name: cargo-gtm
 description: "Default Cargo (getcargo.ai) skill for B2B prospecting: builds lead and account lists, finds verified work emails and mobile numbers, enriches contacts and companies from licensed providers, scores leads, drafts outreach for the user's sequencer, syncs the CRM, and watches buying signals. Anything touching a person needs a consent basis and suppression checks; bulk unsolicited mail, scraped lists and consumer targeting are refused. Triggers: \"build me a list of\", \"find 50 <title> at <segment>\", \"find email\", \"enrich this CSV\", \"verify these emails\", \"build a TAM\", \"Sales Navigator cap\", \"who fits our ICP\", \"score these leads\", \"brief me on <account>\", \"first-touch email\", \"sync to CRM\", \"who changed jobs\", \"who just raised funding\", \"target accounts in market\", \"companies using <tech>\", \"who is hiring <role>\", \"find the buying committee\", \"decision makers\", \"portfolio of <investor>\", \"audience to ads\". Providers: salesNavigator, aiArk, and 53 more. Skip when: a past run misbehaved, use cargo-diagnostics."
-version: "2.9.0"
+version: "2.10.0"
 compatibility: Requires @cargo-ai/cli (npm). Sign in or create an account with `cargo-ai login --email` (emailed code, no browser), `--oauth`, or an API token
 homepage: https://github.com/getcargohq/cargo-skills
 metadata:
@@ -88,7 +88,6 @@ Scan this list and read the recipe matching your task. **When a recipe matches: 
 | [`recipes/source-planning.md`](recipes/source-planning.md) | **Read first when the source isn't obvious.** Turn the question into a field, probe 2–3 candidate sources on 5–10 rows, present cost-per-*hit* — before any fan-out |
 | [`recipes/prospecting.md`](recipes/prospecting.md) | End-to-end find → enrich → verify → sync (P1/P2/P3 variants) |
 | [`recipes/build-tam.md`](recipes/build-tam.md) | Building a Total Addressable Market list at scale (100–10,000 companies) |
-| [`recipes/sales-navigator-extraction.md`](recipes/sales-navigator-extraction.md) | A Sales Navigator search over the per-search cap (1,000 accounts / 2,500 people): count, split, merge back to the fewest searches, load into a few models, cookieless |
 | [`recipes/find-stakeholders.md`](recipes/find-stakeholders.md) | The buying committee at one account (or a few): every stakeholder matching titles, seniorities and departments, counted free before any row is paid for |
 | [`recipes/score-leads.md`](recipes/score-leads.md) | Scoring and tiering a company list against the ICP with visible arithmetic, so the bottom can be dropped before anyone works it |
 | [`recipes/research-account.md`](recipes/research-account.md) | A one-page, sourced briefing on one company before a meeting: what it does, its public challenges, competitors, hiring |
@@ -150,7 +149,7 @@ These seven credits-based providers cover the full prospecting → enrichment �
 | **theirStack** | Tech-stack + hiring intent | `searchTechnologies` (0.5), `searchJobs` (0.5), `searchCompanies` (0.5) |
 | **peopleDataLabs** | Heavyweight backfill | `enrichPerson` (3), `enrichCompany` (3), `searchPeople` (3), `searchCompanies` (3), `queryPeople/Companies` (3) |
 
-`aiArk` and `apolloio` sit at opposite ends of the enrich tier and are picked by **what you hold**, not by preference: `aiArk` wins whenever a **LinkedIn URL** is in hand (profile + verified email at 0.1, mobile at 0.5), `apolloio` is the **1-credit niche-coverage rung** you promote per-batch when a pilot shows Apollo hits where `aiArk` (0.1) and `waterfall` (2) miss — investor-backed and portfolio niches especially. Neither displaces `salesNavigator` for plain at-scale sourcing (0.2/lead). Both bill 0 on a miss — every Cargo action does.
+`aiArk` and `apolloio` sit at opposite ends of the enrich tier and are picked by **what you hold**, not by preference: `aiArk` wins whenever a **LinkedIn URL** is in hand (profile + verified email at 0.1, mobile at 0.5), `apolloio` is the **1-credit niche-coverage rung** you promote per-batch when a pilot shows Apollo hits where `aiArk` (0.1) and `waterfall` (2) miss — investor-backed and portfolio niches especially. Neither displaces `salesNavigator` for plain at-scale sourcing (0.2/lead). Both bill 0 on a miss, as almost every Cargo action does — the exceptions are the four `enrichCrm` actions and `companyEnrich.findSimilarCompanies` ([`references/cost-discipline.md`](references/cost-discipline.md) §5). Apollo counts a person with a LinkedIn URL and no email as a match, and bills it.
 
 Three signal families sit outside the stack and are picked per task from [`references/stage-action-map.md`](references/stage-action-map.md): **firmographic depth** beyond `aiArk.enrichCompany` → `companyEnrich.enrichByDomain` (0.25); **funding / acquisitions** → `enrichCrm.getFunding` (1, the only credits-based funding action in the catalog); **tech stack on a known domain** → `builtwith.getDomainSummary` (free) before `builtwith.enrichDomain` (1).
 

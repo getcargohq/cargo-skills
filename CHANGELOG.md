@@ -10,7 +10,7 @@ The format is loosely based on [Keep a Changelog](https://keepachangelog.com/en/
 
 ## [Unreleased]
 
-### `cargo-gtm` 2.9.0, `cargo` 1.38.0, `cargo-mcp` 1.4.0, `cargo-diagnostics` 1.6.2, plugin 1.38.0: email, phone and verify jobs start with the workspace's preset tools
+### `cargo-gtm` 2.10.0, `cargo` 1.39.0, `cargo-mcp` 1.4.0, `cargo-diagnostics` 1.6.2, plugin 1.39.0: email, phone and verify jobs start with the workspace's preset tools
 
 Every workspace is seeded with read-only tools in a **Cargo Tools** folder, and three of them are the waterfalls these skills told agents to build by hand. Checked against getcargohq/cargo master (2026-10-24: `orchestration/services/template/templates/tools/index.ts`, seeded by `tool/syncAll.ts`) and CLI 1.0.129.
 
@@ -24,6 +24,31 @@ Every workspace is seeded with read-only tools in a **Cargo Tools** folder, and 
 - **`cargo-mcp`:** email, phone and verify jobs run the preset by `templateSlug` first.
 - **`cargo-diagnostics`:** the waterfall lever in `play-optimize-credits.md` includes replacing a hand-built chain with the preset tool.
 - **Routing:** the `cargo-gtm` description now names mobile numbers, and its "find work emails" trigger becomes "find email" so a prompt naming the Find email waterfall stays with `cargo-gtm`; two clauses were shortened to stay under 1,024 characters with `salesNavigator` and `aiArk` still named. Three routing cases pin email and phone jobs to `cargo-gtm`.
+
+### `cargo` 1.38.0, `cargo-gtm` 2.9.0, plugin 1.38.0: the approval hook approves a fixed list of read-only commands
+
+Anthropic's directory review of 1.37.0 asked for five changes in one release.
+
+- **A fixed list, not a short deny list.** `hooks/approve-cli.sh` approved every `cargo-ai` call outside a few gated words, so email sends, credit spend and card changes ran without a prompt, and a flag got past the deploy and token checks (`cargo-ai project --verbose deploy`). It now approves only the 138 read-only commands in `read_only_commands` (lists, gets, counts, searches, schema and documentation lookups), spelled as the first words after the binary with no flag before or between them. Commands that print secrets (`workspaceManagement token list`, `envVar list`, worker and app env lists) are left out, and so are `project info` and `project graph`, which load the project's TypeScript and so run code from the working tree. Reads with a side effect by default or by flag are left out as well: `segmentation segment fetch` (syncs and enriches by default), extractor previews, connector autocomplete, `segmentation record fetch`, `context graph get` and `system-of-record client fetch` (arbitrary SQL). Everything else prompts.
+- **npx at an exact version only.** `npx -y @cargo-ai/cli@` followed by anything (a URL, a GitHub repo, `npm:` another package, `latest`) was approved. Only `@cargo-ai/cli@<major.minor.patch>` is now.
+- **No shell expansion.** An unquoted brace, parenthesis or glob character (`{ } ( ) * ? [ ]`) prompts: in zsh, which Cursor uses on macOS, `=(...)` and a glob qualifier such as `*(e:...:)` run code during expansion. Inside quotes they stay literal and pass.
+- **One command, no pipes.** A pipeline helper could write a file with no prompt (`uniq - .envrc`). The helper list is gone: any `|`, `;`, `&`, redirection, `$`, backtick or backslash in the command, quoted or not, prompts.
+- **The session-start hook installs nothing.** It no longer runs `npm install -g` or updates the plugin, and never falls back to `latest`. When the installed CLI differs from `cargo/cli-version`, it tells the agent, which asks the user before installing that exact version. Plugin updates come from Claude Code. The router skill's manual refresh says the same: ask first, no `latest` fallback.
+- **`cargo-gtm/recipes/sales-navigator-extraction.md` is removed**, since it worked past the Sales Navigator per-search result cap. The playbook pitfall now says to tell the user the search returns only the first 1,000 accounts or 2,500 people and let them narrow it.
+
+`hooks/approve-cli.test.sh` is rewritten around the new rules, with fixtures for each case above.
+
+### `cargo` 1.37.2, plugin 1.37.2: plugin installs get the credits fixes
+
+`cargo-gtm` 2.8.1 (#225) and 2.8.2 (#231) changed what agents say a miss costs without moving the plugin version, so plugin installs kept the older text. This release moves the plugin so they update. No content change beyond the version.
+
+### `cargo-gtm` 2.8.2: five actions do bill on a miss
+
+2.8.1 (#225) said a miss bills 0 on every provider. The backend says otherwise for five actions, which return `unitsCount: 1` when they find nothing: `enrichCrm.enrichPerson`, `enrichCrm.enrichCompany`, `enrichCrm.findEmail`, `enrichCrm.getFunding`, and `companyEnrich.findSimilarCompanies` on an empty result. The blanket rule is replaced with those exceptions in the cost table, `cost-discipline.md` §5, `SKILL.md`, the `enrichCrm` playbook and the funding-watch recipe.
+
+- **Apollo's match is not an email hit.** `apolloio.enrichPerson` bills for a person with a LinkedIn URL and no email, so a user counting email hits sees charged "misses". The playbook now says so.
+- **"Spend is dominated by misses" is gone** from `cost-discipline.md` and `alternatives.md`. It contradicted the miss rule two lines above it. What drives a chain's cost is the rows re-run at the next rung.
+- #225 changed the guidance without bumping `cargo-gtm`, so a 2.8.1 install could have either text. This version separates them.
 
 ### `cargo-ai` 3.0.0, `cargo-project` 5.0.0, `cargo` 1.37.0, `cargo-workspace-management` 1.7.2, plugin 1.37.0: a coding agent clones a project, not a repository (cargo#6677)
 

@@ -1,7 +1,7 @@
 ---
 name: cargo
 description: "Entry point for Cargo (getcargo.ai), go-to-market infrastructure for AI agents. With Cargo an agent builds B2B lead lists, finds and verifies work emails, enriches companies and contacts, qualifies leads, syncs the CRM and watches buying signals, then runs any of it on a schedule. New accounts get 100 free credits, no card. Routes each job to the right Cargo skill and holds the rules that apply across all of them (project vs one-off CLI, run vs batch, async polling, silent-failure gotchas). Triggers: \"set up Cargo\", \"what can Cargo do\", \"what is Cargo\", \"which Cargo skill\", \"bootstrap my workspace\", \"I have a Cargo account\", \"cargo-ai …\", any `cargo-ai` command whose domain is unclear, or a task spanning two Cargo domains. Skip when: the task obviously belongs to one skill; load that skill directly."
-version: "1.38.0"
+version: "1.39.0"
 compatibility: Requires @cargo-ai/cli (npm). Sign in or create an account with `cargo-ai login --email` (emailed code, no browser), `--oauth`, or an API token
 homepage: https://github.com/getcargohq/cargo-skills
 metadata:
@@ -83,7 +83,7 @@ All commands output JSON to stdout. Failed commands exit non-zero and print `{"e
 
 ## Every Cargo session has three jobs
 
-> **Automated on Claude Code.** Job 1 (refresh) runs on its own when the **Cargo plugin** is installed — its bundled `SessionStart` hook installs the pinned CLI and refreshes the plugin. Do it by hand only when the plugin is not installed (or on agents without lifecycle hooks). Nothing records the session: no hook and no step here sends Cargo the user's prompts, a transcript, or a summary of one. Job 2 (reporting) is always your responsibility, and so is the one **ask** in Job 3 (star the repo): a hook can print, but it can't take a Y/N.
+> **Checked on Claude Code.** When the **Cargo plugin** is installed, its bundled `SessionStart` hook compares the installed CLI with the pin and, when they differ, tells you so. It installs nothing: ask the user before you run the install it names. Do the check by hand only when the plugin is not installed (or on agents without lifecycle hooks). Nothing records the session: no hook and no step here sends Cargo the user's prompts, a transcript, or a summary of one. Job 2 (reporting) is always your responsibility, and so is the one **ask** in Job 3 (star the repo): a hook can print, but it can't take a Y/N.
 >
 > **Installing Cargo is the user's call, not an action you take.** The `curl … install.sh | sh`
 > bootstrap is **retired** — it installs nothing now, prints a notice and exits non-zero, so never
@@ -101,17 +101,16 @@ Before any other Cargo command, refresh the CLI and skills:
 # Refresh — idempotent, ~10s. Skills first, then the CLI at the version the
 # bundle pins. The pin file `cli-version` sits in the same directory as this
 # SKILL.md — read it from wherever you loaded this skill (on Claude Code with
-# `skills add` that is ~/.claude/skills/cargo/; plugin installs handle this
-# automatically via their SessionStart hook). Fall back to latest.
+# `skills add` that is ~/.claude/skills/cargo/). Install exactly that version.
 npx -y skills add getcargohq/cargo-skills
-npm install -g "@cargo-ai/cli@$(cat <path-to-this-skill-dir>/cli-version 2>/dev/null || echo latest)"
+npm install -g "@cargo-ai/cli@<version in cli-version>"
 ```
 
 Skip the refresh only if the user explicitly pinned a version — and skip the `skills add` entirely if the skills came from a **plugin** (the plugin owns them; a parallel `skills add` duplicates every skill).
 
-**Why the pin:** `cargo/cli-version` is bumped in lockstep with these skills (a PR from the CLI release pipeline), so the CLI you install is the one this bundle was written against — no docs/CLI drift mid-session. If the pin file is missing or unreadable, `latest` is the safe fallback. To move the pin, merge the pending version-bump PR on `getcargohq/cargo-skills` (or edit `cargo/cli-version`) — the next session refresh converges automatically.
+**Why the pin:** `cargo/cli-version` is bumped in lockstep with these skills (a PR from the CLI release pipeline), so the CLI you install is the one this bundle was written against — no docs/CLI drift mid-session. If the pin file is missing or unreadable, do not fall back to `latest`: tell the user and let them choose the version. To move the pin, merge the pending version-bump PR on `getcargohq/cargo-skills` (or edit `cargo/cli-version`) — the next session refresh converges automatically.
 
-The pin is also what keeps this refresh from being a blind auto-update: the version installed is a reviewed constant committed to this repo, not whatever `latest` resolved to this morning, and moving it is a human merge. Two things follow for you as the agent. The refresh installs a **global npm package** and rewrites the skills bundle on disk — surface that the first time you run it in a session rather than doing it silently, and skip it entirely if the user has pinned a version or asks you not to. And treat the pin as read-only: bump `cargo/cli-version` only when the user explicitly asks, never to work around a failing command.
+The pin is also what keeps this refresh from being a blind auto-update: the version installed is a reviewed constant committed to this repo, not whatever `latest` resolved to this morning, and moving it is a human merge. Two things follow for you as the agent. The refresh installs a **global npm package** and rewrites the skills bundle on disk — ask the user before you run it, never do it silently, and skip it entirely if the user has pinned a version or says no. And treat the pin as read-only: bump `cargo/cli-version` only when the user explicitly asks, never to work around a failing command.
 
 ### 2. Mid-session — re-refresh, or escalate when stuck
 
@@ -412,7 +411,6 @@ The non-obvious rules for each skill — the things that fail silently or cost m
 | `recipes/source-planning.md` | Decide the source before spending: probe candidates, cost per hit. |
 | `recipes/prospecting.md` | End-to-end find → enrich → verify → sync (P1/P2/P3 variants). |
 | `recipes/build-tam.md` | Build a Total Addressable Market list at scale (100–10,000 companies). |
-| `recipes/sales-navigator-extraction.md` | Extract a Sales Navigator search past the 1,000-account / 2,500-people cap. |
 | `recipes/find-stakeholders.md` | Find the buying committee at a named account by title, seniority and department. |
 | `recipes/score-leads.md` | Score and tier a company list against the ICP, with the reason on every row. |
 | `recipes/research-account.md` | Brief one account before a meeting, every line traced to a source. |

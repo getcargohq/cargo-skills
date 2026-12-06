@@ -1,6 +1,6 @@
 {
   "name": "cargo-skills",
-  "description": "Cargo for Grok Build: go-to-market infrastructure for AI agents. 19 skills for B2B lead lists, contact enrichment and verification, lead scoring, CRM sync and buying signals, plus prompt-free approval for safe cargo-ai CLI calls.",
+  "description": "Cargo for Grok Build: go-to-market infrastructure for AI agents. 19 skills for B2B lead lists, contact enrichment and verification, lead scoring, CRM sync and buying signals, plus prompt-free approval for read-only cargo-ai commands.",
   "owner": {
     "name": "Cargo",
     "url": "https://www.getcargo.ai"
@@ -9,7 +9,7 @@
     {
       "name": "cargo",
       "displayName": "Cargo",
-      "version": "1.38.0",
+      "version": "1.39.0",
       "source": {
         "type": "local",
         "path": "./"
