@@ -1,6 +1,36 @@
 # Enriching and researching
 
-How to enrich companies and contacts on Cargo. Covers waterfall enrichment, fallback chains, signal extraction, and output retrieval.
+How to enrich companies and contacts on Cargo. Covers the native contact tools, waterfall enrichment, fallback chains, signal extraction, and output retrieval.
+
+## Contact data: the native tools first
+
+Emails, phones and LinkedIn-from-email lookups run on the workspace's preset tools by default, as [`../SKILL.md`](../SKILL.md#contact-data-cargos-native-tools-first-mandatory-default) rules. They are Cargo-maintained waterfalls: several providers in a tuned order, verification built in, and extended as new sources prove out, so their coverage is well above any single provider's. Address each by template slug; the action resolves to the workspace's own copy.
+
+```bash
+# Work email from name + domain, or from a LinkedIn URL (Find email, 1.1 to 4 per hit)
+cargo-ai orchestration action execute-batch \
+  --action '{"kind":"tool","templateSlug":"email_waterfall"}' \
+  --records '[{"firstName":"Jane","lastName":"Doe","companyDomain":"acme.com"},{"linkedinUrl":"https://www.linkedin.com/in/janedoe"}]' \
+  --limit 20 --wait-until-finished
+
+# LinkedIn profile from a personal email (Find LinkedIn URL from email, 1 to 3)
+cargo-ai orchestration action execute-batch \
+  --action '{"kind":"tool","templateSlug":"find_linkedin_url_from_personal_email"}' \
+  --records '[{"email":"jane.doe@gmail.com","firstName":"Jane","lastName":"Doe"}]' \
+  --limit 20 --wait-until-finished
+
+# Phone, only when the user asked for phones (Find phone, 3 to 7; needs a LinkedIn URL)
+cargo-ai orchestration action execute-batch \
+  --action '{"kind":"tool","templateSlug":"phone_waterfall"}' \
+  --records '[{"linkedinUrl":"https://www.linkedin.com/in/janedoe"}]' \
+  --limit 20 --wait-until-finished
+```
+
+Fetch rows with `cargo-ai orchestration batch download --uuid <batch-uuid>`: the outputs land as `cargo_email`, `cargo_linkedin_url`, `cargo_phone`, empty where nothing was found. The other presets follow the same shape: `work_email_from_personal` (`email` in, `workEmail` and `linkedinUrl` out, 1 to 8.25), `work_email_from_linkedin` (`linkedinUrl` in, `email` out, 0.5 to 3) and `email_validator` (Verify email: `email` in, `status` and `is_safe` out, 0.2).
+
+Inputs are camelCase and a misspelled one (`linkedin_url`, `first_name`) is refused or dropped, so copy the names above. Find email returns only addresses that passed zeroBounce as valid (catch-alls excluded unless `returns_catchalls: true`), so its output needs no second verification. Phone needs a LinkedIn URL: resolve it first ([`../recipes/linkedin-url-lookup.md`](../recipes/linkedin-url-lookup.md)).
+
+**Leaving the default.** A single provider (`aiArk`, `FullEnrich`, `prospeo`, `hunter`, ...) runs only when the user names one, explicitly asks for the cheapest path, the tool is missing from the workspace (`cargo-ai orchestration action get-output-schema --action '{"kind":"tool","templateSlug":"<slug>"}'` errors; it is free), or the row lacks the tool's input and cannot get it. Say which exception applies. The provider ladders below are for those cases.
 
 **Finding an email or a phone, or verifying an email? Run the workspace's preset tool first.** Every workspace has read-only **Find email**, **Find phone** and **Verify email** tools in its Cargo Tools folder: the multi-provider waterfall with verification, already built, run as `{"kind":"tool","templateSlug":"email_waterfall"}` (`phone_waterfall` for Find phone, `email_validator` for Verify email). The slug resolves to the workspace's own copy, so there is no uuid to look up. Sample 10 to 20 rows, then run the approved batch. Inputs, outputs, costs and when to hand-roll instead: [`../references/waterfall-strategy.md`](../references/waterfall-strategy.md#start-here-the-workspaces-preset-tools).
 
@@ -16,30 +46,34 @@ Firmographics on a known company (industry, size, geo, revenue, …)?
   └─ Heavy backfill: peopleDataLabs.enrichCompany (3)
 
 Contact details on a known person (title, location, social, …)?
-  ├─ LinkedIn URL in hand: aiArk.enrichPerson (0.1) — profile + verified email, bills 0 on no-email
+  ├─ LinkedIn URL in hand: aiArk.enrichPerson (0.1) — full profile (its email is not the email of record)
   ├─ No URL: waterfall.enrichContact (2) — keys on email or name + domain
   ├─ Niche coverage (investor-backed, portfolio): apolloio.enrichPerson (1)
   └─ Heavy backfill: peopleDataLabs.enrichPerson (3)
 
-Find an email?
-  ├─ Find email preset tool (1.1 to 4, roughly 0 on a miss)   ← first move: the waterfall, verified
-  │    name + companyDomain, or linkedinUrl
-  ├─ Already enriching the profile from a LinkedIn URL? aiArk.enrichPerson (0.1)
-  │    returns a verified email with it; run the tool on the rows it left empty
-  └─ Hand-rolled chain only when the tool is missing or a custom order is wanted:
-       FullEnrich.findEmail (1) → hunter.findEmail (0.5) → peopleDataLabs.enrichPerson (3) → icypeas.findEmail (0.1)
+Find an email (name + domain, or a LinkedIn URL)?
+  ├─ Find email tool, templateSlug email_waterfall (1.1–4)   ← default, always
+  └─ Exception only (user named a provider / asked for cheapest / tool missing):
+       aiArk.enrichPerson (0.1, LinkedIn URL) → FullEnrich.findEmail (1)
+       → hunter.findEmail (0.5) / icypeas.findEmail (0.1) on the residue
 
-Verify an email?
-  ├─ Verify email preset tool (0.2)         ← first move; returns status + is_safe
-  ├─ Cheaper by hand: waterfall.verifyEmail (0.1) / zeroBounce.verifyEmail (0.1)
-  └─ Very large lists: icypeas.verifyEmail (0.01)
+Work email from a personal email?
+  └─ Find work email from personal email tool, work_email_from_personal (1–8.25)   ← default
 
-Find a phone number?
-  ├─ Find phone preset tool (3 to 7)        ← first move; linkedinUrl in, unverified number out
-  ├─ Mobile only and budget tight? aiArk.findMobilePhone (0.5, bills 0 on a miss) first,
-  │    then the tool on the rows it missed
-  └─ Hand-rolled: prospeo.findPhone (3) → FullEnrich.findPhone (6) → waterfall.findPhone (7);
-       FullEnrich.findPhoneAndEmail (7) when both are needed
+Verify an email you brought in (Find email output is already verified)?
+  ├─ Verify email tool, templateSlug email_validator (0.2)   ← default
+  └─ Exception only: waterfall.verifyEmail (0.1) / icypeas.verifyEmail (0.01) on a large list
+     when the user asked for the cheapest path
+
+Find a phone number (explicit request only)?
+  ├─ Find phone tool, templateSlug phone_waterfall (3–7, LinkedIn URL in)   ← default
+  └─ Exception only: aiArk.findMobilePhone (0.5, mobile) → prospeo.findPhone (3)
+       → FullEnrich.findPhone (6); FullEnrich.findPhone also takes name + domain
+       for rows with no LinkedIn URL
+
+Resolve a LinkedIn URL from a personal email?
+  ├─ Find LinkedIn URL from email tool, find_linkedin_url_from_personal_email (1–3)   ← default
+  └─ Exception only: aiArk.reverseLookup (0.05) / FullEnrich.reverseEmailLookup (1)
 
 Resolve a LinkedIn URL from name + company?
   └─ linkedin.findProfileUrl (0.25) → linkedin.enrichProfile (0.25) for validation
@@ -57,9 +91,9 @@ Tech stack / hiring intent?
 Job change detection?
   └─ waterfall.detectJobChange (3) — only credits-based action of this kind in catalog
 
-Reverse-email lookup (email → person + company)?
+Reverse-email lookup (work email → person + company profile)?
   ├─ aiArk.reverseLookup (0.05) — email *or* phone → full profile
-  └─ FullEnrich.reverseEmailLookup (1) — email → LinkedIn URL
+  └─ For a personal email → LinkedIn URL, use the Find LinkedIn URL from email tool above
 ```
 
 ## Waterfall enrichment pattern
@@ -88,19 +122,7 @@ cargo-ai orchestration action execute-batch \
 # Step 4 — coalesce all three into a single enriched dataset
 ```
 
-Same shape applies for person enrichment (`aiArk.enrichPerson` where a LinkedIn URL exists → `waterfall.enrichContact` → `apolloio.enrichPerson` → `peopleDataLabs.enrichPerson`).
-
-Email and phone lookup do not need this pattern: the **Find email** and **Find phone** preset tools run it server-side in one batch.
-
-```bash
-cargo-ai orchestration action execute-batch \
-  --action '{"kind":"tool","templateSlug":"email_waterfall"}' \
-  --records '[{"firstName":"Ada","lastName":"Lovelace","companyDomain":"example.com"}]' \
-  --limit 20 --wait-until-finished
-# rows: cargo-ai orchestration batch download --uuid <batch-uuid>   (address in cargo_email)
-```
-
-Hand-roll the email chain (`FullEnrich.findEmail` → `hunter.findEmail` → `peopleDataLabs.enrichPerson`) only when the tool is missing or the user wants a custom provider order.
+Same shape applies for person enrichment (`aiArk.enrichPerson` where a LinkedIn URL exists → `waterfall.enrichContact` → `apolloio.enrichPerson` → `peopleDataLabs.enrichPerson`). Email lookup does not need it: the Find email tool is this pattern already, maintained by Cargo. Build an email ladder by hand (`FullEnrich.findEmail` → `hunter.findEmail` → `peopleDataLabs.enrichPerson`) only under a stated exception.
 
 ## Coalesce pattern (multi-pass enrichment)
 
@@ -111,9 +133,9 @@ When enriching the same record across multiple providers, merge results column-b
 | Firmographics (industry, size, hq) | aiArk > companyEnrich > peopleDataLabs > waterfall > apolloio |
 | Funding / financials | enrichCrm.getFunding (only source) |
 | Technographics | builtwith.getDomainSummary (free) > theirStack > builtwith.enrichDomain > peopleDataLabs |
-| Email | aiArk.enrichPerson > Find email tool > FullEnrich > hunter > peopleDataLabs |
-| Phone | aiArk.findMobilePhone (mobile) > FullEnrich > prospeo > waterfall |
-| LinkedIn URL | linkedin.findProfileUrl > FullEnrich.reverseEmailLookup |
+| Email | Find email tool (`email_waterfall`) > any single provider |
+| Phone | Find phone tool (`phone_waterfall`) > any single provider |
+| LinkedIn URL | linkedin.findProfileUrl (from name + company) / Find LinkedIn URL from email tool (from a personal email) |
 | Job change signal | waterfall.detectJobChange (only source) |
 
 ## Output retrieval — `run download-outputs`
@@ -150,6 +172,6 @@ Two failure modes:
 2. **Quality issue** — provider returns data but it's wrong. Compare two sources; if they disagree, flag the record for manual review rather than picking one blindly.
 
 Common quality pitfalls:
-- Email finders return catch-all emails that look valid but bounce. Verify every address that did not come from the Find email tool (which only returns `zeroBounce`-valid addresses unless `returns_catchalls` is set), with the Verify email tool or `waterfall.verifyEmail`.
+- Single-provider email finders return catch-all emails that look valid but bounce. Verify what they return with the Verify email tool (`email_validator`); Find email's own output already passed verification, unless you set `returns_catchalls`.
 - LinkedIn URL resolvers return profiles for the wrong person with the same name. Use the strict-validation pattern in [`../recipes/linkedin-url-lookup.md`](../recipes/linkedin-url-lookup.md).
 - Job-change signals can show stale data on small companies. Cross-check with the contact's current LinkedIn before acting on `waterfall.detectJobChange` results.

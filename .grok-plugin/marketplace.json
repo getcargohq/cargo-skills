@@ -9,7 +9,7 @@
     {
       "name": "cargo",
       "displayName": "Cargo",
-      "version": "1.39.1",
+      "version": "1.40.0",
       "source": {
         "type": "local",
         "path": "./"
