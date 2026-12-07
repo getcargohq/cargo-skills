@@ -93,8 +93,8 @@ Install those **or** this pack, not both — each standalone skill defers to `ca
 
 The repo also installs as a native **agent plugin**: one source, four plugin formats across five hosts, sharing the same nineteen skills plus host-specific integration:
 
-- **An approval hook** ([`hooks/approve-cli.sh`](hooks/approve-cli.sh)) that auto-approves safe `cargo-ai` calls (reads, queries, run/batch operations) while credentials (`login`), token minting, report egress, `project deploy`/`destroy`, and any `remove`/`delete` always still prompt. Allow-only — it can never override a deny rule. Wired per plugin format: `PreToolUse` (Claude Code and Grok Build), `PermissionRequest` (Codex), `beforeShellExecution` (Cursor and Grok Bot).
-- **A `SessionStart` hook** (Claude Code only) that keeps the CLI at the bundle's pinned version (`npm install -g @cargo-ai/cli@<pin>`, falling back to `@latest`) and refreshes the plugin for the next session (`claude plugin marketplace update cargo-skills`, then `claude plugin update cargo@cargo-skills`, in the background). It does **not** run `skills add` (the plugin owns the skills), and it reads nothing from the session and sends nothing anywhere — the plugin records no prompts, transcripts or summaries.
+- **An approval hook** ([`hooks/approve-cli.sh`](hooks/approve-cli.sh)) that skips the prompt for one thing only: a single `cargo-ai` command from a fixed list of read-only commands (lists, gets, counts, searches, schema and documentation lookups), run directly or as `npx @cargo-ai/cli@<exact version>`. Everything else prompts as usual: writes, runs and batches, email sends, credit spend, billing and card changes, deploys, credentials, commands that print secrets, and any pipe or chain. Allow-only — it can never override a deny rule. Wired per plugin format: `PreToolUse` (Claude Code and Grok Build), `PermissionRequest` (Codex), `beforeShellExecution` (Cursor and Grok Bot).
+- **A `SessionStart` hook** (Claude Code only) that compares the installed CLI with the bundle's pinned version and, when they differ, asks the agent to ask you before installing `@cargo-ai/cli@<pin>`. It installs and updates nothing itself, never falls back to `@latest`, and does not update the plugin (Claude Code does that: `/plugin update cargo@cargo-skills`, or marketplace auto-update). It reads nothing from the session and sends nothing anywhere — the plugin records no prompts, transcripts or summaries.
 - **Native subagents** (Claude Code and Grok Build): `cargo-execution-planner` (costed GTM plans with pilot + budget reconciliation, read-only) and `cargo-list-builder` (parallel sourcing fan-out that executes only pre-approved slices). Grok Build loads the same Claude-compatible agent definitions through its plugin compatibility layer — [`agents/`](agents/).
 
 Optional extra — a **statusline** with live Cargo context (workspace · credits · CLI pin state). Statuslines are user-level config, so wire it yourself in `~/.claude/settings.json`:
@@ -172,15 +172,15 @@ Each skill ships a `metadata.openclaw.install` block that pulls `@cargo-ai/cli@l
 
 ## Staying current
 
-The Cargo CLI and these skills ship updates regularly. The bundle pins the CLI version it was written against in [`cargo/cli-version`](cargo/cli-version) — the CLI release pipeline PRs a bump here, and merging that PR is the deliberate "skills + CLI verified together" promotion. The session-start hook and the install docs read the pin and fall back to `latest` when it's unreadable, so the pin can never block an install.
+The Cargo CLI and these skills ship updates regularly. The bundle pins the CLI version it was written against in [`cargo/cli-version`](cargo/cli-version) — the CLI release pipeline PRs a bump here, and merging that PR is the deliberate "skills + CLI verified together" promotion. The session-start hook reads the pin to tell you when your CLI differs from it.
 
 ### Claude Code
 
 Install the [**Cargo plugin**](#agent-plugin-alternative-channel--claude-code-codex-cursor-grok) above
 (`/plugin marketplace add getcargohq/cargo-skills`, then `/plugin install cargo@cargo-skills`) and the
-bundled `SessionStart` hook keeps everything current automatically: every new Claude Code session
-converges `@cargo-ai/cli` to the pin and refreshes the plugin itself for the next session. The hook
-swallows errors, so a missing `npm`/`claude` binary never blocks a session.
+bundled `SessionStart` hook checks your CLI at the start of every Claude Code session: when it
+differs from the pin, the agent asks you before installing the pinned version. Plugin updates come
+from Claude Code (`/plugin update cargo@cargo-skills`, or marketplace auto-update).
 
 If you would rather have the agent do the whole setup — install the CLI, sign you in, and install
 the skills for whichever agent it is — paste this to Claude Code, Codex or Cursor:
@@ -208,7 +208,7 @@ cargo-ai whoami
 > under `~/.claude/hooks/` that logged sessions to Cargo. Remove them and their entries in
 > `~/.claude/settings.json`; the plugin does not need them.)
 
-Without the plugin, the `cargo` router skill still instructs the agent to refresh CLI + skills at the start of every session ([see `cargo/SKILL.md`](cargo/SKILL.md)) — that works out of the box, just without the hard enforcement the hook provides.
+Without the plugin, the `cargo` router skill still instructs the agent to refresh CLI + skills at the start of every session ([see `cargo/SKILL.md`](cargo/SKILL.md)) — that works out of the box, just without the hook's check.
 
 ### OpenClaw
 
@@ -272,7 +272,6 @@ Built-in recipes:
 | `source-planning.md` | **Read first when the source isn't obvious.** Probe candidate sources on 5–10 rows and cost them per *hit* before any fan-out. |
 | `prospecting.md` | Find people matching a description, enrich, verify, sync. End-to-end flagship. |
 | `build-tam.md` | Build a Total Addressable Market list at scale (100–10,000 companies). |
-| `sales-navigator-extraction.md` | Extract a Sales Navigator search past the 1,000-account / 2,500-people cap: count, split, merge, load into models. |
 | `find-stakeholders.md` | Find the buying committee at a named account by title, seniority and department. |
 | `score-leads.md` | Score and tier a company list against the ICP, with the reason on every row. |
 | `research-account.md` | Brief one account before a meeting, every line traced to a source. |

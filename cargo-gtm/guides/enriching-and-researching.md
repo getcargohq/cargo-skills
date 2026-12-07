@@ -32,6 +32,8 @@ Inputs are camelCase and a misspelled one (`linkedin_url`, `first_name`) is refu
 
 **Leaving the default.** A single provider (`aiArk`, `FullEnrich`, `prospeo`, `hunter`, ...) runs only when the user names one, explicitly asks for the cheapest path, the tool is missing from the workspace (`cargo-ai orchestration action get-output-schema --action '{"kind":"tool","templateSlug":"<slug>"}'` errors; it is free), or the row lacks the tool's input and cannot get it. Say which exception applies. The provider ladders below are for those cases.
 
+**Finding an email or a phone, or verifying an email? Run the workspace's preset tool first.** Every workspace has read-only **Find email**, **Find phone** and **Verify email** tools in its Cargo Tools folder: the multi-provider waterfall with verification, already built, run as `{"kind":"tool","templateSlug":"email_waterfall"}` (`phone_waterfall` for Find phone, `email_validator` for Verify email). The slug resolves to the workspace's own copy, so there is no uuid to look up. Sample 10 to 20 rows, then run the approved batch. Inputs, outputs, costs and when to hand-roll instead: [`../references/waterfall-strategy.md`](../references/waterfall-strategy.md#start-here-the-workspaces-preset-tools).
+
 ## Default chain by enrichment goal
 
 ```
@@ -170,6 +172,6 @@ Two failure modes:
 2. **Quality issue** — provider returns data but it's wrong. Compare two sources; if they disagree, flag the record for manual review rather than picking one blindly.
 
 Common quality pitfalls:
-- Single-provider email finders return catch-all emails that look valid but bounce. Verify what they return with the Verify email tool (`email_validator`); Find email's own output already passed verification.
+- Single-provider email finders return catch-all emails that look valid but bounce. Verify what they return with the Verify email tool (`email_validator`); Find email's own output already passed verification, unless you set `returns_catchalls`.
 - LinkedIn URL resolvers return profiles for the wrong person with the same name. Use the strict-validation pattern in [`../recipes/linkedin-url-lookup.md`](../recipes/linkedin-url-lookup.md).
 - Job-change signals can show stale data on small companies. Cross-check with the contact's current LinkedIn before acting on `waterfall.detectJobChange` results.

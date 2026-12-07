@@ -101,6 +101,8 @@ The address is in `cargo_email`, empty where no provider had one. Phones are not
 
 Find email already verified every address it returned, so there is no paid verify. The free checks still catch what verification does not (role addresses, duplicates, disposable domains):
 
+This step verifies by hand with `waterfall.verifyEmail` (0.1), whose `email_status` the merge below reads. For a standalone "verify these emails" job the first move is the workspace's **Verify email** preset tool (0.2, `{status, is_safe}`; [`../references/waterfall-strategy.md`](../references/waterfall-strategy.md#start-here-the-workspaces-preset-tools)); swap it in here by merging `cargo_status` instead of `cargo_email_status`.
+
 ```bash
 # 4a. FREE pre-cull (QA scripts: ../references/contact-accuracy.md; Node >= 22.18;
 #     it reads the batch download CSV directly)

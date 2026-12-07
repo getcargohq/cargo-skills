@@ -52,6 +52,8 @@ Default rule: **don't swap to chase 2× cheaper if hit-rate drops 30%**. Misses 
 
 ## Find email alternatives
 
+The first move for a plain email, phone or verify job is the workspace's preset tool, not a provider from these tables: see [`waterfall-strategy.md`](waterfall-strategy.md#start-here-the-workspaces-preset-tools). The tables are for the hand-rolled chain, when the tool is missing or the user wants a custom provider order.
+
 | Goal | Priority | Alternative | When to swap |
 |---|---|---|---|
 | Find email (name + domain, or LinkedIn URL) | Find email tool, `email_waterfall` (1.1–4) | aiArk.enrichPerson (0.1, LinkedIn URL) | Exception only: the user named AI Ark or asked for the cheapest path. Run finders below on its residue. |

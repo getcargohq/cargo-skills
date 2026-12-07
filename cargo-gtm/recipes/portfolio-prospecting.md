@@ -101,19 +101,47 @@ batch_rows "$B" \
 
 ### Step 5 — Find emails
 
+The native **Find email** tool is the default ([`../SKILL.md`](../SKILL.md#contact-data-cargos-native-tools-first-mandatory-default)): Cargo's maintained waterfall, with a `zeroBounce` check on every hit ([`../references/waterfall-strategy.md`](../references/waterfall-strategy.md#start-here-the-workspaces-preset-tools)). Sample 20 rows first. This is a quote, not the job:
+
 ```bash
+jq -c '[.[] | {firstName: .first_name, lastName: .last_name, companyDomain: .domain, linkedinUrl: .linkedin_profile_url}]' /tmp/contacts.json > /tmp/email-records.json
 B=$(cargo-ai orchestration action execute-batch \
   --action '{"kind":"tool","templateSlug":"email_waterfall"}' \
-  --records "$(jq -c '[.[] | {firstName: .first_name, lastName: .last_name, companyDomain: .domain, linkedinUrl: .linkedin_profile_url}]' /tmp/contacts.json)" \
+  --records "$(cat /tmp/email-records.json)" --limit 20 \
   --wait-until-finished | jq -r '.batch.uuid')
-batch_rows "$B" > /tmp/emails.json   # address in cargo_email, already verified
+batch_rows "$B" > /tmp/emails-sample.json   # address in cargo_email
 ```
 
-The native Find email tool is the default ([`../SKILL.md`](../SKILL.md#contact-data-cargos-native-tools-first-mandatory-default)): Cargo's maintained waterfall, with zeroBounce built in.
+Report the sample's hit rate and the credits it spent, quote the remaining rows at that rate, and **stop until the user approves**. Then run the rest: `--limit` takes the first N rows, so the rest is `.[20:]` and no row is billed twice.
 
-### Step 6 — Verify emails: nothing to run
+```bash
+if [ "$(jq 'length' /tmp/email-records.json)" -gt 20 ]; then
+  B=$(cargo-ai orchestration action execute-batch \
+    --action '{"kind":"tool","templateSlug":"email_waterfall"}' \
+    --records "$(jq -c '.[20:]' /tmp/email-records.json)" \
+    --wait-until-finished | jq -r '.batch.uuid')
+  batch_rows "$B" > /tmp/emails-rest.json
+else
+  echo '[]' > /tmp/emails-rest.json   # the sample was the whole job
+fi
+jq -s 'add' /tmp/emails-sample.json /tmp/emails-rest.json > /tmp/emails.json
+```
 
-Find email's output is verified before it returns. Only when an exception put a single provider in step 5 (a named provider, or the user asked for the cheapest path) do you verify, with the Verify email tool `{"kind":"tool","templateSlug":"email_validator"}` (0.2; `status`, `is_safe`).
+No tool in the workspace, or a custom provider order? Hand-roll the chain in [`../references/waterfall-strategy.md`](../references/waterfall-strategy.md).
+
+### Step 6 — Verify emails step 5 did not verify
+
+**Do not run this on step 5's output.** With `returns_catchalls` unset, the tool only returns addresses `zeroBounce` graded `valid`, so a second pass costs 0.2 a row and changes nothing. Run the preset **Verify email** tool only on addresses from another source (the user's own CSV, a CRM export), on a single provider an exception put in step 5 (a named provider, or the cheapest path) or on step 5's output when you set `returns_catchalls: true`. On the default path there is nothing to verify here; go to step 7.
+
+With such a list in `/tmp/unverified.json` (objects carrying an `email`):
+
+```bash
+B=$(cargo-ai orchestration action execute-batch \
+  --action '{"kind":"tool","templateSlug":"email_validator"}' \
+  --records "$(jq -c '[.[] | select((.email // "") != "") | {email}]' /tmp/unverified.json)" \
+  --wait-until-finished | jq -r '.batch.uuid')
+batch_rows "$B" > /tmp/verified.json   # cargo_status, cargo_is_safe
+```
 
 ### Step 7 — Personalize outbound (optional)
 

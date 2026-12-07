@@ -117,7 +117,7 @@ B=$(cargo-ai orchestration action execute-batch \
   --action '{"kind":"tool","templateSlug":"email_waterfall"}' \
   --records "$(jq -c '[.[] | {linkedinUrl: .linkedin_profile_url, first_name, last_name, company_name}]' /tmp/p1-new.json)" \
   --wait-until-finished | jq -r '.batch.uuid')
-batch_rows "$B" > /tmp/p1-emails.json
+batch_rows "$B" > /tmp/p1-emails.json   # address in cargo_email
 
 # Step 6 — no paid verify: Find email returns only addresses that passed
 # zeroBounce as valid, so a non-empty cargo_email is already verified.
@@ -192,25 +192,41 @@ batch_rows "$B" \
 
 ### Step 4 — Find emails with the native Find email tool
 
+The tool walks several providers and returns `email` (column `cargo_email`) only when the address passed zeroBounce as valid; a miss is an empty cell and costs close to nothing. Sample 20 rows first. This is a quote, not the job:
+
 ```bash
 # Every lead carries a LinkedIn URL from searchLeads, so the tool runs on
 # linkedinUrl alone; domain and names ride along for the CSV.
+jq -c '[.[] | {linkedinUrl: .linkedin_profile_url, first_name, last_name, domain}]' /tmp/p2-leads.json > /tmp/p2-records.json
 B=$(cargo-ai orchestration action execute-batch \
   --action '{"kind":"tool","templateSlug":"email_waterfall"}' \
-  --records "$(jq -c '[.[] | {linkedinUrl: .linkedin_profile_url, first_name, last_name, domain}]' /tmp/p2-leads.json)" \
+  --records "$(cat /tmp/p2-records.json)" --limit 20 \
   --wait-until-finished | jq -r '.batch.uuid')
-curl -fsSL "$(cargo-ai orchestration batch download --uuid "$B" | jq -r .url)" > /tmp/p2-emails.csv
+batch_rows "$B" > /tmp/p2-emails-sample.json   # address in cargo_email
 ```
 
-The tool walks several providers and returns `email` (column `cargo_email`) only when the address passed zeroBounce as valid; a miss is an empty cell and costs close to nothing. Sample 10 to 20 rows first and quote that receipt before running the 200.
+Report the sample's hit rate and the credits it spent, quote the remaining rows at that rate, and **stop until the user approves**. Then run the rest: `--limit` takes the first N rows, so the rest is `.[20:]` and no row is billed twice.
+
+```bash
+if [ "$(jq 'length' /tmp/p2-records.json)" -gt 20 ]; then
+  B=$(cargo-ai orchestration action execute-batch \
+    --action '{"kind":"tool","templateSlug":"email_waterfall"}' \
+    --records "$(jq -c '.[20:]' /tmp/p2-records.json)" \
+    --wait-until-finished | jq -r '.batch.uuid')
+  batch_rows "$B" > /tmp/p2-emails-rest.json
+else
+  echo '[]' > /tmp/p2-emails-rest.json   # the sample was the whole job
+fi
+jq -s 'add' /tmp/p2-emails-sample.json /tmp/p2-emails-rest.json > /tmp/p2-emails.json
+```
 
 ### Step 5 — Free cull (no paid verify)
 
 ```bash
 # FREE pre-cull — stamps every row with email_risk/recommendation (role,
 # disposable, duplicate). QA scripts: ../references/contact-accuracy.md;
-# Node >= 22.18; reads the batch download CSV directly.
-node <skill-dir>/scripts/validate-emails.ts --input /tmp/p2-emails.csv \
+# Node >= 22.18.
+node <skill-dir>/scripts/validate-emails.ts --input /tmp/p2-emails.json \
   --email-column cargo_email --json > /tmp/p2-culled.json
 ```
 
@@ -269,13 +285,32 @@ jq -c '[.records[] | select(.email == null or .email == "")]' /tmp/p3-segment.js
 # 3. The native Find email tool on every row missing an email. It takes a
 #    LinkedIn URL, or first name + last name + company domain; pass whichever
 #    the row has (camelCase keys, or the input is dropped).
-#    batch_rows: the helper defined in P1 (batch download CSV -> JSON)
+#    batch_rows: the helper defined in P1 (batch download CSV -> JSON).
+#    3a. SAMPLE: the first 20 rows only. This is a quote, not the job.
+jq -c '[.[] | if (.linkedin // "") != "" then {linkedinUrl: .linkedin, id}
+              else {firstName, lastName, companyDomain: .domainName, id} end]' \
+  /tmp/p3-missing-email.json > /tmp/p3-records.json
 B=$(cargo-ai orchestration action execute-batch \
   --action '{"kind":"tool","templateSlug":"email_waterfall"}' \
-  --records "$(jq -c '[.[] | if (.linkedin // "") != "" then {linkedinUrl: .linkedin, id}
-                         else {firstName, lastName, companyDomain: .domainName, id} end]' /tmp/p3-missing-email.json)" \
+  --records "$(cat /tmp/p3-records.json)" --limit 20 \
   --wait-until-finished | jq -r '.batch.uuid')
-batch_rows "$B" > /tmp/p3-found.json   # address in cargo_email, already verified
+batch_rows "$B" > /tmp/p3-sample.json   # address in cargo_email, already verified
+```
+
+**Stop here.** report the sample's hit rate and the credits it spent, quote the remaining rows at that rate, and **stop until the user approves**. Then run the rest: `--limit` takes the first N rows, so the rest is `.[20:]` and no row is billed twice.
+
+```bash
+# 3b. After approval only. A list of 20 rows or fewer was finished by 3a.
+if [ "$(jq 'length' /tmp/p3-records.json)" -gt 20 ]; then
+  B=$(cargo-ai orchestration action execute-batch \
+    --action '{"kind":"tool","templateSlug":"email_waterfall"}' \
+    --records "$(jq -c '.[20:]' /tmp/p3-records.json)" \
+    --wait-until-finished | jq -r '.batch.uuid')
+  batch_rows "$B" > /tmp/p3-rest.json
+else
+  echo '[]' > /tmp/p3-rest.json
+fi
+jq -s 'add' /tmp/p3-sample.json /tmp/p3-rest.json > /tmp/p3-found.json
 
 # 4. Rows still empty are rows no provider in the waterfall covers. Leave them
 #    empty: walking single providers behind the tool mostly re-asks the same sources.
