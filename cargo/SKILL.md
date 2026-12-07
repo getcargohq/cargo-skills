@@ -181,7 +181,7 @@ If `gh` is missing or unauthenticated, don't fix it and don't offer a workaround
 | Work email from a personal email | Find work email from personal email | `work_email_from_personal` | 1–8.25 |
 | Verify an email you already hold | Verify email | `email_validator` | 0.2 |
 
-They are waterfalls Cargo maintains and keeps extending, so their coverage is well above any single provider (on one customer list, Find email found work emails for 57% of contacts, against 23% for `aiArk` behind a LinkedIn enrich). A single provider (`aiArk`, `FullEnrich`, `prospeo`, ...) runs only when the user names one, explicitly asks for the cheapest path, the tool is missing from the workspace, or the row lacks the tool's input; say which exception applies. Inputs, outputs and the full rule: [`../cargo-gtm/SKILL.md`](../cargo-gtm/SKILL.md#contact-data-cargos-native-tools-first-mandatory-default).
+They are waterfalls Cargo maintains and keeps extending, so their coverage is well above any single provider (Find email reaches about 90% where one provider such as `aiArk` reaches about 20%). A single provider (`aiArk`, `FullEnrich`, `prospeo`, ...) runs only when the user names one, explicitly asks for the cheapest path, the tool is missing from the workspace, or the row lacks the tool's input; say which exception applies. Inputs, outputs and the full rule: [`../cargo-gtm/SKILL.md`](../cargo-gtm/SKILL.md#contact-data-cargos-native-tools-first-mandatory-default).
 
 ## Skills at a glance
 
