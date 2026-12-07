@@ -279,7 +279,7 @@ Route between the CLI and either MCP surface by shape of the request:
 | | **These skills (CLI)** | **An MCP server** |
 |---|---|---|
 | What it is | The whole CLI surface, every domain | The platform runtime tools, plus whatever the workspace chose to expose |
-| Best for | Anything that builds something reusable: workflows, plays, schema changes, project deploys, diagnostics, exports, warehouse SQL | In-conversation execution: look this record up, enrich this list, run this one approved tool |
+| Best for | Anything that builds something reusable: workflows, plays, schema changes, project deploys, diagnostics, full SQL result sets and exports | In-conversation execution: look this record up, enrich this list, run this one approved tool, one SQL SELECT over models (`query_models`, 50 rows max) |
 | Cost control | Full pilot → approval → receipt discipline ([`../cargo-gtm/references/cost-discipline.md`](../cargo-gtm/references/cost-discipline.md)) | Per-call; `search_actions` returns each action's credit cost before you run it |
 | Reproducible | Yes — commands, plays, and project files are artifacts | No — a tool call leaves no artifact behind |
 

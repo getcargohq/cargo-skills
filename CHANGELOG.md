@@ -19,6 +19,10 @@ Cargo stores app and worker env vars in the workspace-management table now, besi
 - **`cargo-project`:** a connected repository's deploy reads `secret()` and `env()` from the state's env vars, never handed to the PR plan. The CI recipe and the troubleshooting entry no longer say `secret()` is unavailable there.
 - **`cargo`:** the `CARGO_API_TOKEN` gotcha names the new per-worker command.
 
+### `cargo-mcp` 1.4.1, `cargo` 1.40.2, plugin 1.40.2: a SQL read routes to MCP
+
+`cargo-mcp`'s skip clause and the router's CLI-versus-MCP table still sent "warehouse SQL" to the CLI, though the hosted server answers one read-only SELECT over the workspace's models through `query_models`. The CLI now keeps only full SQL result sets and exports. The `query_models` trap adds the single-statement rule (a semicolon is refused) and the `truncated` flag, which is true when the 50-row cap was hit. Checked against getcargohq/cargo master: `queryModels.ts`, `limits.ts` (`MAX_RECORD_LIMIT = 50`) and `transformQuery.ts`.
+
 ### `cargo-gtm` 2.11.0, `cargo` 1.40.0, `cargo-billing` 2.1.7, plugin 1.40.0: emails, phones and LinkedIn-from-email run on Cargo's own tools by default
 
 An agent asked for work emails on a list with LinkedIn URLs followed the cost-ranked spine: `aiArk.enrichPerson` (0.1) for the email, `FullEnrich.findEmail` on the residue. On one customer list that found work emails for 23% of contacts, against 57% with the Find email tool and 65% in Clay. Find email is a waterfall Cargo maintains and keeps extending; it reaches about 90% where `aiArk` alone reaches about 20%. Nothing in the pack said to use it, and every standalone gtm-skill defers to `cargo-gtm`.
