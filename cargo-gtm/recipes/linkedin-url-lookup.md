@@ -6,13 +6,31 @@
 
 **Holding an email instead of a name + company?** The default is Cargo's native **Find LinkedIn URL from email** tool, a maintained waterfall built for exactly this ([`../SKILL.md`](../SKILL.md#contact-data-cargos-native-tools-first-mandatory-default)). It takes a personal email (gmail and the like) and returns `linkedin_url`; first and last name improve the match. 1 to 3 credits per hit. A miss can still bill a little: one of its rungs, `enrichCrm`, charges on a miss.
 
+Sample 20 rows first, with the emails (and names, when you have them) in `/tmp/email-records.json`:
+
 ```bash
 # batch_rows: the helper defined in step 1 below (batch download CSV -> JSON)
+# /tmp/email-records.json: [{"email":"jane.doe@gmail.com","firstName":"Jane","lastName":"Doe"}, ...]
 B=$(cargo-ai orchestration action execute-batch \
   --action '{"kind":"tool","templateSlug":"find_linkedin_url_from_personal_email"}' \
-  --records '[{"email":"jane.doe@gmail.com","firstName":"Jane","lastName":"Doe"}, ...]' \
-  --limit 20 --wait-until-finished | jq -r '.batch.uuid')
-batch_rows "$B" > /tmp/email-candidates.json   # URL in cargo_linkedin_url
+  --records "$(cat /tmp/email-records.json)" --limit 20 \
+  --wait-until-finished | jq -r '.batch.uuid')
+batch_rows "$B" > /tmp/email-candidates-sample.json   # URL in cargo_linkedin_url
+```
+
+Report the sample's hit rate and the credits it spent, quote the remaining rows at that rate, and **stop until the user approves**. Then run the rest: `--limit` takes the first N rows, so the rest is `.[20:]` and no row is billed twice.
+
+```bash
+if [ "$(jq 'length' /tmp/email-records.json)" -gt 20 ]; then
+  B=$(cargo-ai orchestration action execute-batch \
+    --action '{"kind":"tool","templateSlug":"find_linkedin_url_from_personal_email"}' \
+    --records "$(jq -c '.[20:]' /tmp/email-records.json)" \
+    --wait-until-finished | jq -r '.batch.uuid')
+  batch_rows "$B" > /tmp/email-candidates-rest.json
+else
+  echo '[]' > /tmp/email-candidates-rest.json   # the sample was the whole job
+fi
+jq -s 'add' /tmp/email-candidates-sample.json /tmp/email-candidates-rest.json > /tmp/email-candidates.json
 ```
 
 Validation is just as mandatory here, but this path has its own shape: the tool writes `cargo_linkedin_url` (not step 1's `cargo_linkedin_profile_url`), and a personal email carries no company to compare against. Enrich each candidate, keeping the name and any company you do hold:
@@ -92,7 +110,7 @@ If any check fails, **reject the candidate** rather than guess.
 For rejected candidates, escalate via an email lookup (only useful if you have an email). Which one depends on the address:
 
 - **A personal email** (gmail and the like): the native Find LinkedIn URL from email tool, `{"kind":"tool","templateSlug":"find_linkedin_url_from_personal_email"}`, as at the top of this recipe. It returns `linkedin_url` (column `cargo_linkedin_url`) and no company, so validate it the way the email path at the top of this recipe does: enrich `cargo_linkedin_url`, and gate on the input company you already hold for this row.
-- **A work email**: no native tool takes one, so this is the input-missing exception. `aiArk.reverseLookup` (0.05) first, then `FullEnrich.reverseEmailLookup` (1):
+- **A work email**: no native tool takes one, so this is the input-missing exception. Run `FullEnrich.reverseEmailLookup` (1), which returns the company the gate needs. When the user asked for the cheapest path, `aiArk.reverseLookup` (0.05, input `search`, bills 0 on no match) can run first, with this call only on its misses:
 
 ```bash
 cargo-ai orchestration action execute-batch \
