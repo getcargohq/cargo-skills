@@ -304,8 +304,8 @@ const PACKAGE_EDITS = [
   },
   {
     file: "cargo-mcp/SKILL.md",
-    find: "a project deploy, warehouse SQL, or a mailbox, use the CLI skills",
-    replace: "a project deploy, or warehouse SQL, use the CLI skills",
+    find: "a project deploy, a full SQL export, or a mailbox, use the CLI skills",
+    replace: "a project deploy, or a full SQL export, use the CLI skills",
   },
   {
     file: "README.md",
