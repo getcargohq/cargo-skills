@@ -110,13 +110,15 @@ B=$(cargo-ai orchestration action execute-batch \
   --wait-until-finished | jq -r '.batch.uuid')
 batch_rows "$B" > /tmp/p1-firmo.json
 
-# Step 5 — CONTACT: the native Find email tool on every lead. searchLeads
+# Step 5 — CONTACT: the native Find email tool on every lead. Step 1 capped
+# the search at 10, so this run is its own sample: --limit 20 keeps it there
+# if someone raises the cap. searchLeads
 # returns a LinkedIn URL, which is all the tool needs. Name columns ride
 # along in each record so they come back in the CSV.
 B=$(cargo-ai orchestration action execute-batch \
   --action '{"kind":"tool","templateSlug":"email_waterfall"}' \
   --records "$(jq -c '[.[] | {linkedinUrl: .linkedin_profile_url, first_name, last_name, company_name}]' /tmp/p1-new.json)" \
-  --wait-until-finished | jq -r '.batch.uuid')
+  --limit 20 --wait-until-finished | jq -r '.batch.uuid')
 batch_rows "$B" > /tmp/p1-emails.json   # address in cargo_email
 
 # Step 6 — no paid verify: Find email returns only addresses that passed

@@ -33,7 +33,7 @@ fi
 jq -s 'add' /tmp/email-candidates-sample.json /tmp/email-candidates-rest.json > /tmp/email-candidates.json
 ```
 
-Validation is just as mandatory here, but this path has its own shape: the tool writes `cargo_linkedin_url` (not step 1's `cargo_linkedin_profile_url`), and a personal email carries no company to compare against. Enrich each candidate, keeping the name and any company you do hold:
+Validation is just as mandatory here, but this path has its own shape: the tool writes `cargo_linkedin_url` (not step 1's `cargo_linkedin_profile_url`), and a personal email carries no company to compare against. Enrich each candidate, keeping the name and any company you do hold. `linkedin.enrichProfile` is 0.25 a row: over 20 candidates, quote 0.25 × the count and **wait for the user's approval** before running it.
 
 ```bash
 B=$(cargo-ai orchestration action execute-batch \
@@ -134,7 +134,8 @@ Only the rows that passed the validation gate get written back. Mark unresolved 
 | `linkedin.findProfileUrl` | 0.25 |
 | `linkedin.enrichProfile` (validation) | 0.25 |
 | Email fallback (~30% of cases): Find LinkedIn URL from email tool for personal emails (1 to 3, + 0.25 validation), `FullEnrich.reverseEmailLookup` for work emails (1) | ~0.3 to 1 |
-| **Effective: ~0.9 to 1.5 cred per resolved contact** (with ~80% resolution rate) |
+| **Effective: ~0.9 to 1.5 cred per resolved contact** on the name + company path (with ~80% resolution rate) |
+| Personal-email path: Find LinkedIn URL from email tool (1 to 3 per hit) + `linkedin.enrichProfile` validation (0.25) | **~1.25 to 3.25 per resolved contact** |
 
 ## Common pitfalls
 

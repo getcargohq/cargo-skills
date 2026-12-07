@@ -133,7 +133,7 @@ No tool in the workspace, or a custom provider order? Hand-roll the chain in [`.
 
 **Do not run this on step 5's output.** With `returns_catchalls` unset, the tool only returns addresses `zeroBounce` graded `valid`, so a second pass costs 0.2 a row and changes nothing. Run the preset **Verify email** tool only on addresses from another source (the user's own CSV, a CRM export), on a single provider an exception put in step 5 (a named provider, or the cheapest path) or on step 5's output when you set `returns_catchalls: true`. On the default path there is nothing to verify here; go to step 7.
 
-With such a list in `/tmp/unverified.json` (objects carrying an `email`):
+With such a list in `/tmp/unverified.json` (objects carrying an `email`), run the Verify email tool. Its price is fixed at 0.2 a row, so there is nothing to sample: over 20 addresses, quote 0.2 × the count and **wait for the user's approval** before running it.
 
 ```bash
 B=$(cargo-ai orchestration action execute-batch \

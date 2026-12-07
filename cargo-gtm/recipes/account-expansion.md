@@ -99,30 +99,51 @@ LinkedIn URL is the most reliable dedup key — emails can vary (work vs. person
 
 ### Step 5 — Find the net-new contacts' work emails
 
+Sample 20 rows first. This is a quote, not the job:
+
 ```bash
+rows() {  # rows <file written by execute-batch> -> JSON array of CSV rows
+  curl -fsSL "$(cargo-ai orchestration batch download --uuid "$(jq -r .batch.uuid "$1")" | jq -r .url)" \
+    | python3 -c 'import csv,json,sys; json.dump(list(csv.DictReader(sys.stdin)), sys.stdout)'
+}
+
+jq -c '[.[] | {
+  firstName: .first_name, lastName: .last_name, companyDomain: .company_domain,
+  linkedinUrl: .linkedin_profile_url,
+  first_name, last_name, company_name
+}]' /tmp/net-new.json > /tmp/email-records.json
 cargo-ai orchestration action execute-batch \
   --action '{"kind":"tool","templateSlug":"email_waterfall"}' \
-  --records "$(jq -c '[.[] | {
-    firstName: .first_name, lastName: .last_name, companyDomain: .company_domain,
-    linkedinUrl: .linkedin_profile_url,
-    first_name, last_name, company_name
-  }]' /tmp/net-new.json)" \
-  --wait-until-finished > /tmp/enriched.json
+  --records "$(cat /tmp/email-records.json)" --limit 20 \
+  --wait-until-finished > /tmp/enriched-sample-batch.json
+rows /tmp/enriched-sample-batch.json > /tmp/enriched-sample.json
+```
+
+Report the sample's hit rate and the credits it spent, quote the remaining rows at that rate, and **stop until the user approves**. Then run the rest: `--limit` takes the first N rows, so the rest is `.[20:]` and no row is billed twice.
+
+```bash
+if [ "$(jq 'length' /tmp/email-records.json)" -gt 20 ]; then
+  cargo-ai orchestration action execute-batch \
+    --action '{"kind":"tool","templateSlug":"email_waterfall"}' \
+    --records "$(jq -c '.[20:]' /tmp/email-records.json)" \
+    --wait-until-finished > /tmp/enriched-rest-batch.json
+  rows /tmp/enriched-rest-batch.json > /tmp/enriched-rest.json
+else
+  echo '[]' > /tmp/enriched-rest.json   # the sample was the whole job
+fi
+jq -s 'add' /tmp/enriched-sample.json /tmp/enriched-rest.json > /tmp/enriched.json
 ```
 
 The native Find email tool is the default ([`../SKILL.md`](../SKILL.md#contact-data-cargos-native-tools-first-mandatory-default)); the address lands in `cargo_email`, already verified. Phones only when the user asks: the Find phone tool (`phone_waterfall`, 3 to 7, `linkedinUrl` in), on this small high-value list.
 
 ### Step 6 — Tag with expansion signal, hand off to outreach
 
-`/tmp/enriched.json` is again the batch object; tag the rows from its batch download CSV (the input columns, including `company_name`, come through unprefixed):
+`/tmp/enriched.json` holds the downloaded rows (the input columns, including `company_name`, come through unprefixed):
 
 ```bash
-URL=$(cargo-ai orchestration batch download --uuid "$(jq -r .batch.uuid /tmp/enriched.json)" | jq -r .url)
-curl -fsSL "$URL" \
-  | python3 -c 'import csv,json,sys; json.dump(list(csv.DictReader(sys.stdin)), sys.stdout)' \
-  | jq -c '[.[] | . + {
+jq -c '[.[] | . + {
   signal_summary: ("Expansion — your colleague <existing champion at " + .company_name + "> is already a customer; reaching out to introduce the same value to your function.")
-}]' > /tmp/expansion-ready.json
+}]' /tmp/enriched.json > /tmp/expansion-ready.json
 ```
 
 The expansion signal in the personalization prompt produces qualitatively different cold copy than a cold-prospect signal — name-drop the existing user, tie value to the recipient's function. Pass to [`outreach-activation.md`](outreach-activation.md) from Step 5 onwards (skip its enrichment step — already done).

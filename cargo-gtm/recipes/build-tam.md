@@ -228,7 +228,7 @@ No tool in the workspace, or the user wants their own provider order? Hand-roll 
 
 **Do not run this on step 5's output.** With `returns_catchalls` unset, the Find email tool only returns addresses `zeroBounce` graded `valid`, so verifying them again buys nothing and costs 0.2 a row. Step 6 exists for addresses that came from somewhere else (the user's own CSV, a CRM export, a scraped column), for a single provider an exception put in step 5 (the user named one, or asked for the cheapest path), and for step 5's output in the one case where you set `returns_catchalls: true`. If every address in hand came out of step 5 on the default settings, skip to step 7.
 
-With such a list in `/tmp/unverified.json` (objects carrying an `email`; for step 5's catch-all output, `jq '[.[] | select(.cargo_email != "") | {email: .cargo_email}]' /tmp/found.json > /tmp/unverified.json`), the preset **Verify email** tool costs 0.2 a row (`waterfall.verifyEmail` is 0.1 by hand):
+With such a list in `/tmp/unverified.json` (objects carrying an `email`; for step 5's catch-all output, `jq '[.[] | select(.cargo_email != "") | {email: .cargo_email}]' /tmp/found.json > /tmp/unverified.json`), the preset **Verify email** tool costs 0.2 a row (`waterfall.verifyEmail` is 0.1 by hand). Its price is fixed at 0.2 a row, so there is nothing to sample: over 20 addresses, quote 0.2 × the count and **wait for the user's approval** before running it.
 
 ```bash
 cargo-ai orchestration action execute-batch \
