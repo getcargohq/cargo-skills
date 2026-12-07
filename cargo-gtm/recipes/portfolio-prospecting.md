@@ -101,7 +101,7 @@ batch_rows "$B" \
 
 ### Step 5 — Find emails
 
-Use the workspace's preset **Find email** tool, the multi-provider waterfall with a `zeroBounce` check on every hit ([`../references/waterfall-strategy.md`](../references/waterfall-strategy.md#start-here-the-workspaces-preset-tools)). Sample 20 rows first. This is a quote, not the job:
+The native **Find email** tool is the default ([`../SKILL.md`](../SKILL.md#contact-data-cargos-native-tools-first-mandatory-default)): Cargo's maintained waterfall, with a `zeroBounce` check on every hit ([`../references/waterfall-strategy.md`](../references/waterfall-strategy.md#start-here-the-workspaces-preset-tools)). Sample 20 rows first. This is a quote, not the job:
 
 ```bash
 jq -c '[.[] | {firstName: .first_name, lastName: .last_name, companyDomain: .domain, linkedinUrl: .linkedin_profile_url}]' /tmp/contacts.json > /tmp/email-records.json
@@ -131,9 +131,9 @@ No tool in the workspace, or a custom provider order? Hand-roll the chain in [`.
 
 ### Step 6 — Verify emails step 5 did not verify
 
-**Do not run this on step 5's output.** With `returns_catchalls` unset, the tool only returns addresses `zeroBounce` graded `valid`, so a second pass costs 0.2 a row and changes nothing. Run the preset **Verify email** tool only on addresses from another source (the user's own CSV, a CRM export) or on step 5's output when you set `returns_catchalls: true`. On the default path there is nothing to verify here; go to step 7.
+**Do not run this on step 5's output.** With `returns_catchalls` unset, the tool only returns addresses `zeroBounce` graded `valid`, so a second pass costs 0.2 a row and changes nothing. Run the preset **Verify email** tool only on addresses from another source (the user's own CSV, a CRM export), on a single provider an exception put in step 5 (a named provider, or the cheapest path) or on step 5's output when you set `returns_catchalls: true`. On the default path there is nothing to verify here; go to step 7.
 
-With such a list in `/tmp/unverified.json` (objects carrying an `email`):
+With such a list in `/tmp/unverified.json` (objects carrying an `email`), run the Verify email tool. Its price is fixed at 0.2 a row, so there is nothing to sample: over 20 addresses, quote 0.2 × the count and **wait for the user's approval** before running it.
 
 ```bash
 B=$(cargo-ai orchestration action execute-batch \
@@ -157,9 +157,9 @@ For 200 portfolio companies × 3 contacts each = 600 prospects:
 | 2. Dedupe against the Companies model | 0 | 200 | 0 |
 | 3. aiArk.enrichCompany | 0.01 | 200 | 2 |
 | 4. searchLeads (3 contacts each) | 0.2 | 600 | 120 |
-| 5. Find email preset tool | ~1.1 per hit (up to 4), roughly 0 per miss | 600 | ~660 if every row hits on the first rung |
-| 6. Verify email | 0 (step 5 already verified) | 0 | 0 |
-| **Total** | | | **~882 credits for 600 verified contacts at 200 portfolio companies** (quote the sample's observed cost per row, not this estimate) |
+| 5. Find email tool (`email_waterfall`) | 1.1–4 per hit, little or nothing per miss | 600 | 660–2,400 at most |
+| 6. Verify | 0 (already verified) | 600 | 0 |
+| **Total** | | | **~882 to 2,622 credits for 600 verified contacts at 200 portfolio companies**; the sample's receipt sets the real figure |
 
 ## Discovery sequence
 

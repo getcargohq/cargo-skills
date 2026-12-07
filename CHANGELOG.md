@@ -10,7 +10,7 @@ The format is loosely based on [Keep a Changelog](https://keepachangelog.com/en/
 
 ## [Unreleased]
 
-### `cargo-hosting` 2.0.0, `cargo-workspace-management` 1.8.0, `cargo-project` 5.1.0, `cargo` 1.40.0, plugin 1.40.0: every env var is a workspace-management env var, and a state has its own
+### `cargo-hosting` 2.0.0, `cargo-workspace-management` 1.8.0, `cargo-project` 5.1.0, `cargo` 1.40.3, plugin 1.40.3: every env var is a workspace-management env var, and a state has its own
 
 Cargo stores app and worker env vars in the workspace-management table now, beside the workspace's, and adds state env vars. The `/v1/hosting/env-vars` routes, `api.hosting.envVars` and the `hosting app env-var` / `hosting worker env` commands are removed.
 
@@ -19,6 +19,15 @@ Cargo stores app and worker env vars in the workspace-management table now, besi
 - **`cargo-project`:** a connected repository's deploy reads `secret()` and `env()` from the state's env vars, never handed to the PR plan. The CI recipe and the troubleshooting entry no longer say `secret()` is unavailable there.
 - **`cargo`:** the `CARGO_API_TOKEN` gotcha names the new per-worker command.
 
+### `cargo-gtm` 2.11.0, `cargo` 1.40.0, `cargo-billing` 2.1.7, plugin 1.40.0: emails, phones and LinkedIn-from-email run on Cargo's own tools by default
+
+An agent asked for work emails on a list with LinkedIn URLs followed the cost-ranked spine: `aiArk.enrichPerson` (0.1) for the email, `FullEnrich.findEmail` on the residue. On one customer list that found work emails for 23% of contacts, against 57% with the Find email tool and 65% in Clay. Find email is a waterfall Cargo maintains and keeps extending; it reaches about 90% where `aiArk` alone reaches about 20%. Nothing in the pack said to use it, and every standalone gtm-skill defers to `cargo-gtm`.
+
+- **One rule, high in `cargo-gtm` and the `cargo` router.** "Contact data: Cargo's native tools first" maps each job to a workspace preset addressed by template slug, so it works in any workspace with no UUID: Find email (`email_waterfall`, name + domain or `linkedinUrl`), Find phone (`phone_waterfall`, `linkedinUrl`), Find LinkedIn URL from email (`find_linkedin_url_from_personal_email`), Find work email from personal email (`work_email_from_personal`), Verify email (`email_validator`). Inputs, outputs and price ranges are the tool templates', each slug checked with `orchestration action get-output-schema`.
+- **A single provider only by stated exception**: the user names one, explicitly asks for the cheapest path (then the `aiArk`-first ladder is fine), the tool is missing from the workspace, or the row lacks the tool's input. The agent says which applies. The phone gate is unchanged: phones only on explicit request, and then Find phone.
+- **Everything that contradicted it is rewritten.** The spine's CONTACT step is Find email on every row, and its output (zeroBounce-verified) skips the paid VERIFY step. `aiArk.enrichPerson` stays the profile rung but its email is no longer the email of record. The enrichment guide, `alternatives.md`, `stage-action-map.md` (new native-tools table), `waterfall-strategy.md`, `cost-discipline.md`, the recipes that find, verify or reverse-look-up emails (`prospecting`, `build-tam`, `portfolio-prospecting`, `outreach-activation`, `account-expansion`, `find-stakeholders`, `clay-to-cargo`, `linkedin-url-lookup`, which gains the personal-email path), the execution planner, and 25 provider playbooks now treat their email, phone and verify chains as the exception tier. Credit budgets show Find email's 1.1 to 4 per hit as a range and defer to the sample's receipt.
+- **`cargo-billing`** free-tier anchors price emails and phones on the tools (~25 to 90 emails, ~14 to 33 phones per 100 credits); README and `llms.txt` likewise.
+- **Routing evals**: six cases for email lists, LinkedIn URLs, phones, personal email to LinkedIn, "use AI Ark" and "cheapest way possible", all routing to `cargo-gtm`; its description gains "LinkedIn from emails" and "cheapest" triggers and says "drafts outreach (never sends)"; to stay under 1,024 characters with "passes suppression checks" (#244) kept, "licensed providers" becomes "licensed data" and the skip clause is shortened. Merged with main on 2026-12-06: #181's preset-tool fixes (the 20-row sample that stops for approval, the downloaded rows) are carried into the tools-first recipes.
 ### `cargo-gtm` 2.10.1, `cargo` 1.39.1, plugin 1.39.1: the consent clause says "passes suppression checks" again
 
 2.10.0 (#181) shortened the `cargo-gtm` description to stay under 1,024 characters and in doing so cut "passes suppression checks" to "suppression checks", which reads as a topic rather than a requirement. The verb is back. To pay for it, "syncs the CRM" becomes "syncs CRMs"; every trigger phrase is unchanged. The description is 1,022 characters.
