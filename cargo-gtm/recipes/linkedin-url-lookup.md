@@ -7,14 +7,26 @@
 **Holding an email instead of a name + company?** The default is Cargo's native **Find LinkedIn URL from email** tool, a maintained waterfall built for exactly this ([`../SKILL.md`](../SKILL.md#contact-data-cargos-native-tools-first-mandatory-default)). It takes a personal email (gmail and the like) and returns `linkedin_url`; first and last name improve the match. 1 to 3 credits per hit. A miss can still bill a little: one of its rungs, `enrichCrm`, charges on a miss.
 
 ```bash
-cargo-ai orchestration action execute-batch \
+# batch_rows: the helper defined in step 1 below (batch download CSV -> JSON)
+B=$(cargo-ai orchestration action execute-batch \
   --action '{"kind":"tool","templateSlug":"find_linkedin_url_from_personal_email"}' \
   --records '[{"email":"jane.doe@gmail.com","firstName":"Jane","lastName":"Doe"}, ...]' \
-  --limit 20 --wait-until-finished
-# rows: cargo-ai orchestration batch download --uuid <batch-uuid>; URL in cargo_linkedin_url
+  --limit 20 --wait-until-finished | jq -r '.batch.uuid')
+batch_rows "$B" > /tmp/email-candidates.json   # URL in cargo_linkedin_url
 ```
 
-Then run steps 2 and 3 below on the URLs it returns: validation is just as mandatory here. `FullEnrich.reverseEmailLookup` (1) is the exception-only fallback (the user named it, asked for the cheapest path, or the tool is missing). The rest of this recipe is the name + company path.
+Validation is just as mandatory here, but this path has its own shape: the tool writes `cargo_linkedin_url` (not step 1's `cargo_linkedin_profile_url`), and a personal email carries no company to compare against. Enrich each candidate, keeping the name and any company you do hold:
+
+```bash
+B=$(cargo-ai orchestration action execute-batch \
+  --action '{"kind":"connector","integrationSlug":"linkedin","actionSlug":"enrichProfile"}' \
+  --records "$(jq -c '[.[] | select((.cargo_linkedin_url // "") != "")
+                       | {linkedinUrl: .cargo_linkedin_url, email, firstName, lastName, companyName}]' /tmp/email-candidates.json)" \
+  --wait-until-finished | jq -r '.batch.uuid')
+batch_rows "$B" > /tmp/email-enriched.json
+```
+
+Then apply the step 3 gate with one change: check 1 (company) applies only to rows where you hold a company. Where you hold none, checks 2 (name) and 3 (active profile) must both pass, and say in the output that those rows were matched on name alone. `FullEnrich.reverseEmailLookup` (1) is the exception-only fallback (the user named it, asked for the cheapest path, or the tool is missing). The rest of this recipe is the name + company path.
 
 ## Why this recipe is its own thing
 
@@ -79,7 +91,7 @@ If any check fails, **reject the candidate** rather than guess.
 
 For rejected candidates, escalate via an email lookup (only useful if you have an email). Which one depends on the address:
 
-- **A personal email** (gmail and the like): the native Find LinkedIn URL from email tool, `{"kind":"tool","templateSlug":"find_linkedin_url_from_personal_email"}`, as at the top of this recipe. It returns `linkedin_url` and no company, so run the candidate through step 2's `linkedin.enrichProfile` and apply the step 3 gate.
+- **A personal email** (gmail and the like): the native Find LinkedIn URL from email tool, `{"kind":"tool","templateSlug":"find_linkedin_url_from_personal_email"}`, as at the top of this recipe. It returns `linkedin_url` (column `cargo_linkedin_url`) and no company, so validate it the way the email path at the top of this recipe does: enrich `cargo_linkedin_url`, and gate on the input company you already hold for this row.
 - **A work email**: no native tool takes one, so this is the input-missing exception. `aiArk.reverseLookup` (0.05) first, then `FullEnrich.reverseEmailLookup` (1):
 
 ```bash
