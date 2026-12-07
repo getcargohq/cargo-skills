@@ -10,6 +10,15 @@ The format is loosely based on [Keep a Changelog](https://keepachangelog.com/en/
 
 ## [Unreleased]
 
+### `cargo-hosting` 2.0.0, `cargo-workspace-management` 1.8.0, `cargo-project` 5.1.0, `cargo` 1.40.0, plugin 1.40.0: every env var is a workspace-management env var, and a state has its own
+
+Cargo stores app and worker env vars in the workspace-management table now, beside the workspace's, and adds state env vars. The `/v1/hosting/env-vars` routes, `api.hosting.envVars` and the `hosting app env-var` / `hosting worker env` commands are removed.
+
+- **`cargo-hosting` (major):** app and worker env vars are `workspaceManagement envVar list|create --app-uuid|--worker-uuid`, then `update|remove <uuid>`; the API is `POST /v1/workspaceManagement/env-vars` with `appUuid` or `workerUuid`. There is no `set` upsert: `create` fails with `keyAlreadyExists` on an existing key.
+- **`cargo-workspace-management`:** a scope table (workspace, state, app, worker), who may manage each, and what state env vars are for.
+- **`cargo-project`:** a connected repository's deploy reads `secret()` and `env()` from the state's env vars, never handed to the PR plan. The CI recipe and the troubleshooting entry no longer say `secret()` is unavailable there.
+- **`cargo`:** the `CARGO_API_TOKEN` gotcha names the new per-worker command.
+
 ### `cargo-gtm` 2.10.1, `cargo` 1.39.1, plugin 1.39.1: the consent clause says "passes suppression checks" again
 
 2.10.0 (#181) shortened the `cargo-gtm` description to stay under 1,024 characters and in doing so cut "passes suppression checks" to "suppression checks", which reads as a topic rather than a requirement. The verb is back. To pay for it, "syncs the CRM" becomes "syncs CRMs"; every trigger phrase is unchanged. The description is 1,022 characters.

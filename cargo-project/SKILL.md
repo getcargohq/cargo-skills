@@ -1,7 +1,7 @@
 ---
 name: cargo-project
 description: "Manages a whole Cargo workspace as code, like Terraform: connectors, models, plays, tools, agents, MCP servers, segments, context, files, workers and apps declared in TypeScript, previewed with `cargo-ai project plan`, applied with `deploy`, and reviewed in a PR. Triggers: \"as code\", \"in git\", \"version-controlled\", \"reproducible\", \"Terraform for Cargo\", \"set up a whole workspace\", \"staging and production\", \"deploy the workspace from CI\", \"review this in a PR\", \"cargo.json\", \"cargo.state.json\", \"scaffold from a template\", \"is there a cookbook for this\", \"start from a cookbook\". Skills with a worked project example (TAM building, account scoring, call capture, inbound qualification, CRM enrichment, standup) live in gtm-skills; menu in references/cookbooks.md. Skip when: it is a one-off operation, a read, or an ad-hoc query; use the matching capability skill."
-version: "5.0.0"
+version: "5.1.0"
 compatibility: Requires @cargo-ai/cli (npm). Sign in or create an account with `cargo-ai login --email` (emailed code, no browser), `--oauth`, or an API token
 homepage: https://github.com/getcargohq/cargo-skills
 metadata:
@@ -297,7 +297,9 @@ it. Either way, treat the skill's `Done when` as the acceptance test and review
 - **Three ways to get a value in, and they are not interchangeable.**
   - `secret("ENV_VAR")` — read from **your** environment at deploy time, excluded
     from the content hash and from state. Export the env var before deploying; a
-    missing one fails the deploy with an unresolved `${ENV_VAR}` placeholder.
+    missing one fails the deploy with an unresolved `${ENV_VAR}` placeholder. On a
+    connected repository the deploy's environment is the **state's env vars**
+    (`workspaceManagement envVar create --state-uuid <uuid> …`).
   - `env("ENV_VAR")` — read from your environment at **load** time, and its value
     *enters* the spec and therefore the content hash, so changing it shows as drift.
     Use it for non-secret config you *want* tracked.

@@ -1,7 +1,7 @@
 ---
 name: cargo
 description: "Entry point for Cargo (getcargo.ai), go-to-market infrastructure for AI agents. With Cargo an agent builds B2B lead lists, finds and verifies work emails, enriches companies and contacts, qualifies leads, syncs the CRM and watches buying signals, then runs any of it on a schedule. New accounts get 100 free credits, no card. Routes each job to the right Cargo skill and holds the rules that apply across all of them (project vs one-off CLI, run vs batch, async polling, silent-failure gotchas). Triggers: \"set up Cargo\", \"what can Cargo do\", \"what is Cargo\", \"which Cargo skill\", \"bootstrap my workspace\", \"I have a Cargo account\", \"cargo-ai …\", any `cargo-ai` command whose domain is unclear, or a task spanning two Cargo domains. Skip when: the task obviously belongs to one skill; load that skill directly."
-version: "1.39.1"
+version: "1.40.0"
 compatibility: Requires @cargo-ai/cli (npm). Sign in or create an account with `cargo-ai login --email` (emailed code, no browser), `--oauth`, or an API token
 homepage: https://github.com/getcargohq/cargo-skills
 metadata:
@@ -574,7 +574,7 @@ See `../cargo-ai/SKILL.md` for model and temperature guidance by use case.
 **Critical rules:**
 
 - `--slug` is unique **per workspace**; the live host is `<slug>-<workspace prefix>.<root>`, and apps and workers have different roots. Read `url` from `get` instead of composing it. App → worker calls are therefore **cross-origin**: the worker must answer CORS.
-- **`CARGO_API_TOKEN` is not injected by default.** `createCargoApi` throws without it. The one exception: a worker with a service user set (`hosting worker update --uuid <uuid> --run-as-user-uuid <service-user-uuid>`) gets a temporary token for that user as `CARGO_API_TOKEN` at each publish, unless the worker or workspace env already sets the key. Otherwise mint a token and store it as a secret env var: workspace-wide with `workspaceManagement envVar create --secret`, or per worker with `hosting worker env set --worker-uuid <uuid> --key CARGO_API_TOKEN --secret` (value from `--value -` on stdin, or the local variable of the same name), or `defineWorker({ env })` in a project. Env vars bind at promote, so **redeploy + promote after any change**.
+- **`CARGO_API_TOKEN` is not injected by default.** `createCargoApi` throws without it. The one exception: a worker with a service user set (`hosting worker update --uuid <uuid> --run-as-user-uuid <service-user-uuid>`) gets a temporary token for that user as `CARGO_API_TOKEN` at each publish, unless the worker or workspace env already sets the key. Otherwise mint a token and store it as a secret env var: workspace-wide with `workspaceManagement envVar create --secret`, or per worker with `workspaceManagement envVar create --worker-uuid <uuid> --key CARGO_API_TOKEN --secret` (value from the local variable of the same name when `--value` is omitted), or `defineWorker({ env })` in a project. Env vars bind at promote, so **redeploy + promote after any change**.
 - A worker `catch` that returns a sanitized error must `console.error(err)` first. Only uncaught errors reach the logs with a stack.
 - **Deploying ≠ going live.** `deployment create` builds; the URL only moves on `deployment promote`. `deployment get-promoted` shows what's live.
 - `--source` is the **package root**, not `dist/` — the build runs server-side: the app's own `build` script if `package.json` declares one (it owns the whole build), otherwise the detected framework's default (`vite build`, `next build`, …); bundling for workers.
