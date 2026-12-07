@@ -190,20 +190,52 @@ cargo-ai orchestration action execute-batch \
 
 ### Step 5 — (Optional) Find emails for the contacts
 
+The native Find email tool, Cargo's maintained waterfall, is the default ([`../SKILL.md`](../SKILL.md#contact-data-cargos-native-tools-first-mandatory-default)). Each lead carries a LinkedIn URL, which is all it needs; names and domain ride along.
+
 ```bash
+rows /tmp/contacts.json | jq -c '[.[] | select(.cargo != "") | .domain as $d | (.cargo | fromjson)[] | {linkedinUrl: .linkedin_profile_url, firstName: .first_name, lastName: .last_name, companyDomain: $d}]' > /tmp/email-records.json
+
 cargo-ai orchestration action execute-batch \
-  --action '{"kind":"connector","integrationSlug":"FullEnrich","actionSlug":"findEmail"}' \
-  --records "$(rows /tmp/contacts.json | jq -c '[.[] | select(.cargo != "") | .domain as $d | (.cargo | fromjson)[] | {firstName: .first_name, lastName: .last_name, domainName: $d}]')" \
-  --wait-until-finished > /tmp/emails.json
+  --action '{"kind":"tool","templateSlug":"email_waterfall"}' \
+  --records "$(cat /tmp/email-records.json)" --limit 20 \
+  --wait-until-finished > /tmp/emails-sample.json
+
+# download the rows: the address is in cargo_email; an empty cell is a row no provider covered
+rows /tmp/emails-sample.json > /tmp/found-sample.json
+jq '[.[] | select(.cargo_email != "")] | length' /tmp/found-sample.json   # hits out of 20
 ```
 
-### Step 6 — Verify emails
+Report the sample's hit rate and the credits it spent, quote the remaining rows at that rate, and **stop until the user approves**. Then run the rest. `--limit` takes the first N rows, so the rest is `.[20:]` and no row is billed twice; with 20 rows or fewer, the sample was the whole job and `/tmp/found-sample.json` is the result.
+
+```bash
+if [ "$(jq 'length' /tmp/email-records.json)" -gt 20 ]; then
+  cargo-ai orchestration action execute-batch \
+    --action '{"kind":"tool","templateSlug":"email_waterfall"}' \
+    --records "$(jq -c '.[20:]' /tmp/email-records.json)" \
+    --wait-until-finished > /tmp/emails-rest.json
+  rows /tmp/emails-rest.json > /tmp/found-rest.json
+else
+  echo '[]' > /tmp/found-rest.json   # the sample was the whole job
+fi
+jq -s 'add' /tmp/found-sample.json /tmp/found-rest.json > /tmp/found.json
+```
+
+`/tmp/found.json` is what step 7 writes out.
+
+No tool in the workspace, or the user wants their own provider order? Hand-roll the chain in [`../references/waterfall-strategy.md`](../references/waterfall-strategy.md) instead.
+
+### Step 6 — Verify emails that step 5 did not verify
+
+**Do not run this on step 5's output.** With `returns_catchalls` unset, the Find email tool only returns addresses `zeroBounce` graded `valid`, so verifying them again buys nothing and costs 0.2 a row. Step 6 exists for addresses that came from somewhere else (the user's own CSV, a CRM export, a scraped column), for a single provider an exception put in step 5 (the user named one, or asked for the cheapest path), and for step 5's output in the one case where you set `returns_catchalls: true`. If every address in hand came out of step 5 on the default settings, skip to step 7.
+
+With such a list in `/tmp/unverified.json` (objects carrying an `email`; for step 5's catch-all output, `jq '[.[] | select(.cargo_email != "") | {email: .cargo_email}]' /tmp/found.json > /tmp/unverified.json`), the preset **Verify email** tool costs 0.2 a row (`waterfall.verifyEmail` is 0.1 by hand). Its price is fixed at 0.2 a row, so there is nothing to sample: over 20 addresses, quote 0.2 × the count and **wait for the user's approval** before running it.
 
 ```bash
 cargo-ai orchestration action execute-batch \
-  --action '{"kind":"connector","integrationSlug":"waterfall","actionSlug":"verifyEmail"}' \
-  --records "$(rows /tmp/emails.json | jq -c '[.[] | select(.cargo_most_probable_email != "") | {email: .cargo_most_probable_email}]')" \
-  --wait-until-finished > /tmp/verified.json
+  --action '{"kind":"tool","templateSlug":"email_validator"}' \
+  --records "$(jq -c '[.[] | select((.email // "") != "") | {email}]' /tmp/unverified.json)" \
+  --wait-until-finished > /tmp/verify-batch.json
+rows /tmp/verify-batch.json > /tmp/verified.json   # cargo_status, cargo_is_safe
 ```
 
 ### Step 7 — Write to model / export / push to CRM
@@ -226,10 +258,10 @@ For a 500-company TAM with contacts:
 | 3. enrichCrm.getFunding (optional) | 1 | 500 | 500 |
 | 3. builtwith.getDomainSummary (optional) | 0 | 500 | 0 |
 | 4. searchLeads (3 contacts each) | 0.2 × 3 | 500 | 300 |
-| 5. FullEnrich.findEmail | 1 | 1500 | 1500 |
-| 6. waterfall.verifyEmail | 0.1 | 1500 | 150 |
+| 5. Find email tool (`email_waterfall`) | 1.1–4 per hit, little or nothing per miss | 1500 | 1,650–6,000 at most |
+| 6. Verify | 0 (already verified) | | 0 |
 
-**Total: ~2,555 credits for 500 companies + 1,500 contacts** (~1.7 credits per fully-enriched contact).
+**Total: ~2,555 to 6,905 credits for 500 companies + 1,500 contacts**, most of the range in step 5. The 20-row sample's receipt says where in the range the list lands; quote that.
 
 Cut steps the user doesn't need (skip step 3 funding/tech if not part of ICP, skip steps 4-6 if no contacts needed) to bring the cost down.
 

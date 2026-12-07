@@ -139,3 +139,18 @@
 {"prompt": "The Cargo MCP server is showing the wrong workspace", "expect": "cargo-mcp", "why": "Token-binds-workspace is the silent failure this skill exists to catch.", "tier": "hard"}
 {"prompt": "Count my companies by owner with query_models over the Cargo MCP server", "expect": "cargo-mcp", "why": "The hosted MCP server runs one read-only SQL SELECT itself through query_models, so an ad-hoc SQL read no longer routes to the CLI."}
 {"prompt": "my cargo-ai action ran but ignored the filter I passed", "expect": "cargo", "why": "The router description names inputs in a top-level action's config stripped without an error as a silent gotcha.", "tier": "hard"}
+{"prompt": "Find work emails for every row of this CSV", "expect": "cargo-gtm", "why": "Email finding is GTM work whose first move is the workspace's preset Find email tool; running a tool must not pull it to cargo-orchestration."}
+{"prompt": "Run the Find email waterfall over these 300 contacts", "expect": "cargo-gtm", "why": "Naming the preset tool is still an email job: cargo-gtm carries the sample gate and the fallback chain, orchestration does not."}
+{"prompt": "Get mobile numbers for these 40 LinkedIn profiles", "expect": "cargo-gtm", "why": "Phone lookup routes to cargo-gtm, which leads with the preset Find phone tool and keeps phone behind the guarded-lever rule."}
+{"prompt": "My Sales Navigator search has 30,000 accounts but the extraction stopped at 1,000", "expect": "cargo-gtm", "why": "The per-search cap case; the recipe lives in cargo-gtm, not a separate job skill."}
+{"prompt": "Brief me on Northwind before my call tomorrow", "expect": "cargo-gtm", "why": "Job that used to live only in a gtm-skills job skill; the recipe is now in cargo-gtm."}
+{"prompt": "Which of my target accounts are in market right now?", "expect": "cargo-gtm", "why": "Job that used to live only in a gtm-skills job skill; the recipe is now in cargo-gtm."}
+{"prompt": "Who are the decision makers at Globex for a security purchase?", "expect": "cargo-gtm", "why": "Job that used to live only in a gtm-skills job skill; the recipe is now in cargo-gtm."}
+{"prompt": "Rank this list of 200 companies against our ICP and drop the bad ones", "expect": "cargo-gtm", "why": "Job that used to live only in a gtm-skills job skill; the recipe is now in cargo-gtm."}
+
+{"prompt":"Find emails for this list of 200 contacts","expect":"cargo-gtm","why":"The contact-data rule (native Find email tool first) lives in cargo-gtm; a bare email request must load it."}
+{"prompt":"Find work emails from these LinkedIn URLs","expect":"cargo-gtm","why":"LinkedIn URLs in hand still route email to the Find email tool, which cargo-gtm owns; must not fall to a capability skill."}
+{"prompt":"Get phone numbers for these leads","expect":"cargo-gtm","why":"Phone defaults to the Find phone tool under cargo-gtm's phone gate."}
+{"prompt":"Find LinkedIn profiles from these personal emails","expect":"cargo-gtm","why":"Personal email to LinkedIn defaults to the Find LinkedIn URL from email tool, documented in cargo-gtm."}
+{"prompt":"Use AI Ark to find emails for these contacts","expect":"cargo-gtm","why":"A named provider is the first exception to native-tools-first; it is still cargo-gtm's call to make, not cargo-connection's."}
+{"prompt":"What's the cheapest way possible to get work emails for this list?","expect":"cargo-gtm","why":"The explicit cheapest-path exception lives in cargo-gtm; cost wording must not pull it to cargo-billing."}

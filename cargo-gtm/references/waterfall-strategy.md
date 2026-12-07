@@ -14,14 +14,84 @@ This doc defines the canonical waterfall chains by enrichment goal. Every recipe
 5. Coalesce: merge results column-by-column, preferring higher-quality sources.
 ```
 
-Cargo doesn't have a built-in "waterfall" primitive — you implement this as N sequential `action execute-batch` calls with the records pruned between calls. Each step's rows come from `cargo-ai orchestration batch download --uuid <batch-uuid>` (a signed CSV URL: the input columns plus each top-level output key as `cargo_<key>`; failed runs keep only the input columns). `--wait-until-finished` prints the batch object, not the rows.
+**For email, phone and verification the waterfall already exists.** Every workspace is seeded with read-only preset tools that run the chain server-side, one row per record: see [Start here](#start-here-the-workspaces-preset-tools) below. Use them first. Build the chain by hand only for the other goals on this page, or when the preset does not fit (see [When to hand-roll instead](#when-to-hand-roll-instead)).
+
+A hand-rolled chain is N sequential `action execute-batch` calls with the records pruned between calls. Each step's rows come from `cargo-ai orchestration batch download --uuid <batch-uuid>` (a signed CSV URL: the input columns plus each top-level output key as `cargo_<key>`; failed runs keep only the input columns). `--wait-until-finished` prints the batch object, not the rows.
+
+## Start here: the workspace's preset tools
+
+Every workspace carries a **Cargo Tools** folder of read-only tools that Cargo creates and keeps in sync. Three of them are the email and phone waterfalls this page used to tell you to build:
+
+| Tool (exact name) | What runs inside, in order | Inputs (camelCase, exactly) | Output today | Declared credits per row |
+|---|---|---|---|---|
+| **Find email** | `apolloio.enrichPerson` → `FullEnrich.findEmail` → `findyMail.findEmail` → `peopleDataLabs.enrichPerson` → `waterfall.enrichContact`, each found address checked by `zeroBounce.verifyEmail` before the chain stops | `firstName` + `lastName` + `companyDomain`, **or** `linkedinUrl`; optional `returns_catchalls` (boolean) | `{email}` | 1.1 to 4 |
+| **Find phone** | `FullEnrich.findPhone` → `findyMail.findPhone` → `waterfall.findPhone` → `peopleDataLabs.enrichPerson` | `linkedinUrl` (a `linkedin.com/in/` profile URL, required) | `{phone}` | 3 to 7 |
+| **Verify email** | `neverBounce.verifyEmail` | `email` | `{status, is_safe}` (`is_safe` is `status == "valid"`) | 0.2 |
+
+The same folder holds **Find work email from LinkedIn URL** (`linkedinUrl` in, `{email}` out, no verification step inside) and **Find work email from personal email**. **Enrich person** and **Enrich company** are there too, but each calls a single provider, so person and company enrichment still follow the chains further down this page.
+
+### The first move
+
+1. **Address the preset by its template slug.** No lookup is needed: `{"kind":"tool","templateSlug":"<slug>"}` resolves to the workspace's own copy of the preset, so the same action works in every workspace (CLI 1.0.138 or later).
+
+   | Tool | `templateSlug` |
+   |---|---|
+   | Find email | `email_waterfall` |
+   | Find phone | `phone_waterfall` |
+   | Verify email | `email_validator` |
+
+   To confirm the inputs and output before spending anything: `cargo-ai orchestration action get-output-schema --action '{"kind":"tool","templateSlug":"email_waterfall"}'` (MCP: `get_action_schema` with the same action). To see what else matches, `cargo-ai orchestration action list "find email" --kind tool` (MCP: `search_actions` with `{"query":"find email","kind":"tool"}`); presets rank first on a tie.
+
+   Fallback for a CLI older than 1.0.138, which does not resolve `templateSlug`: look up the workspace's copy and pass `{"kind":"tool","toolUuid":"<uuid>"}` instead.
+
+   ```bash
+   cargo-ai orchestration tool list | jq -r '.tools[] | select(.isReadOnly and .name == "Find email") | .uuid'
+   ```
+
+2. **Sample 10 to 20 rows**, the same gate as any paid batch ([`cost-discipline.md`](cost-discipline.md)):
+
+   ```bash
+   cargo-ai orchestration action execute-batch \
+     --action '{"kind":"tool","templateSlug":"email_waterfall"}' \
+     --records '[{"firstName":"Ada","lastName":"Lovelace","companyDomain":"example.com"},{"linkedinUrl":"https://www.linkedin.com/in/ada"}]' \
+     --limit 20 --wait-until-finished
+   ```
+
+   MCP: `execute_action_batch` with the same `{"kind":"tool","templateSlug":"email_waterfall"}` and records. Find phone and Verify email run the same way with `phone_waterfall` and `email_validator`.
+
+3. **Read the results and the receipt.** `cargo-ai orchestration batch download --uuid <batch-uuid>` gives the CSV, with the address in `cargo_email` (`cargo_phone` for Find phone, `cargo_status` and `cargo_is_safe` for Verify email); MCP `get_batch` returns the same rows. Report the hit rate and the credits actually spent, then ask for approval of the full volume.
+
+4. **Run the full batch** on the approved rows, minus any that already hold the field.
+
+### What it returns, and what it costs
+
+- **The address and nothing else.** Find email returns `{email}`: no verification status, no catch-all flag, no record of which provider found it. With `returns_catchalls` unset, every address it returns passed `zeroBounce` as `valid`, so there is no separate verify step to run on it. With `returns_catchalls: true` it may also return a catch-all address, and the output does not say which ones are; run **Verify email** on those if the status matters.
+- **A miss is roughly free.** The tool stops at the first verified hit, a provider rung bills only when it returns a result, and verification runs only on a found address. So a row nobody covers costs close to nothing, and a row the first rung settles costs about 1.1. Treat this as an estimate until the sample's receipt confirms it for your segment.
+- **Rows with bad inputs exit empty and free.** The tool checks its inputs before calling anyone: a domain that does not parse, a first or last name under two characters, or a LinkedIn URL that is not a `/in/` profile ends the run with no email.
+- **Input names are not checked.** A tool run drops a key it does not know without an error, so `linkedin_url` or `first_name` is silently ignored and the row exits empty. Use the camelCase names in the table.
+- **Find phone does not verify** a number before returning it.
+
+### When to hand-roll instead
+
+- The preset is missing from the workspace, or someone deleted it.
+- The user names a provider or explicitly asks for the cheapest path. Say which exception you are acting on.
+- The user wants a different provider order or a provider the preset does not call, such as `aiArk`, `hunter`, `icypeas` or `prospeo`.
+- The user needs per-row provenance or a verification status the preset does not return.
+
+Then use the chains below, and keep the verification rules.
+
+## Native waterfalls come first
+
+For **email, phone and LinkedIn-from-email**, Cargo already ships the waterfall as a tool: Find email (`email_waterfall`), Find phone (`phone_waterfall`), Find LinkedIn URL from email (`find_linkedin_url_from_personal_email`), Find work email from personal email (`work_email_from_personal`) and Verify email (`email_validator`). Run those, addressed as `{"kind":"tool","templateSlug":"<slug>"}`; they are maintained and extended by Cargo and cover far more than a ladder an agent assembles. The hand-built chains below for those goals apply only when the user names a provider, explicitly asks for the cheapest path, the tool is missing, or a row lacks the tool's input. Say which. Rule: [`../SKILL.md`](../SKILL.md#contact-data-cargos-native-tools-first-mandatory-default).
 
 ## Chain — Find email
 
-Goal: get a verifiable email for a person given name + company (or LinkedIn).
+Default: one call to the Find email tool (`email_waterfall`, 1.1–4 per hit), which already walks several providers and verifies each address. Its output needs no step 5.
+
+The hand-built chain, **exception only**, for a verifiable email given name + company (or LinkedIn):
 
 ```
-1. FullEnrich.findEmail (1 cred)              ← default; best hit rate
+1. FullEnrich.findEmail (1 cred)              ← first rung when an exception applies
 2. hunter.findEmail (0.5 cred)                ← different underlying source
 3. peopleDataLabs.enrichPerson (3 cred)       ← heavyweight backfill (also returns email)
 4. icypeas.findEmail (0.1 cred)               ← cheap last resort
@@ -30,17 +100,18 @@ Goal: get a verifiable email for a person given name + company (or LinkedIn).
 Then **always**:
 
 ```
-5. waterfall.verifyEmail (0.1 cred)           ← verify every found email before use
+5. Verify email tool, email_validator (0.2)   ← verify every found email before use
+   (waterfall.verifyEmail, 0.1, when the user asked for the cheapest path)
 ```
 
-Don't skip step 5 — email finders return catch-all addresses that look valid but bounce.
+Don't skip step 5 on a hand-built chain — email finders return catch-all addresses that look valid but bounce.
 
 **Verification hard rules:**
 
-- A provider's own `verified` / `valid` flag is the provider grading its own homework. Always validate with an independent step (`waterfall.verifyEmail`) regardless of what the finder claimed.
+- A provider's own `verified` / `valid` flag is the provider grading its own homework. Always validate with an independent step (the Verify email tool) regardless of what the finder claimed.
 - Ship a **catch-all** email only when a second, independent finder returned the exact same address. One source + catch-all = "unverified", flag it as such.
 
-**Example flow (200 contacts):**
+**Example hand-built flow (200 contacts, user asked to use FullEnrich):**
 
 ```bash
 # Step 1 — try FullEnrich on all 200
@@ -82,7 +153,7 @@ For tech-stack signals, run `builtwith.getDomainSummary` (**free**) across the w
 Goal: get title, location, role, employment for a person given name + company (or email or LinkedIn).
 
 ```
-1. aiArk.enrichPerson (0.1 cred)      ← default when a LinkedIn URL is in hand
+1. aiArk.enrichPerson (0.1 cred)      ← default profile when a LinkedIn URL is in hand (email still comes from Find email)
 2. waterfall.enrichContact (2 cred)   ← no URL, or aiArk came back empty
 3. apolloio.enrichPerson (1 cred)     ← niche coverage on the residue
 4. peopleDataLabs.enrichPerson (3 cred)
@@ -95,17 +166,22 @@ Goal: get the correct LinkedIn URL for a person given name + company.
 ```
 1. linkedin.findProfileUrl (0.25 cred)
 2. linkedin.enrichProfile on candidate (0.25 cred)   ← validation step (mandatory)
-3. FullEnrich.reverseEmailLookup (1 cred)            ← only if email available
 ```
+
+Holding a personal email instead of name + company? Run the Find LinkedIn URL from email tool (`find_linkedin_url_from_personal_email`, 1–3) and validate its answer the same way; `FullEnrich.reverseEmailLookup` (1) is the exception-only fallback.
 
 See [`../recipes/linkedin-url-lookup.md`](../recipes/linkedin-url-lookup.md) for the strict-validation pattern. Don't skip step 2 — false positive rate is high without validation.
 
 ## Chain — Phone number
 
-Goal: get a phone number for a person.
+Goal: get a phone number for a person, on explicit request only.
+
+Default: the Find phone tool (`phone_waterfall`, 3–7, `linkedinUrl` in). Resolve the LinkedIn URL first when a row lacks it.
+
+The hand-built chain, **exception only** (named provider, cheapest path asked for, or no LinkedIn URL obtainable):
 
 ```
-1. prospeo.findPhone (3 cred)               ← cheapest landline/DID (aiArk.findMobilePhone, 0.5, goes first when a LinkedIn URL is in hand)
+1. prospeo.findPhone (3 cred)               ← cheapest landline/DID (aiArk.findMobilePhone, 0.5, goes first on a cheapest-path request with a LinkedIn URL)
 2. FullEnrich.findPhone (6 cred)            ← better hit rate
 3. waterfall.findPhone (7 cred)             ← multi-source last resort
 ```

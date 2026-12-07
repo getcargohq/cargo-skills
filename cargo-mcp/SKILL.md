@@ -1,7 +1,7 @@
 ---
 name: cargo-mcp
-description: "Drive Cargo from its hosted MCP server at https://mcp.getcargo.io/mcp — connect a client, discover and price an action, run it over one record or a batch, poll it, and query workspace models in SQL, with no CLI install. Also when to call an MCP tool instead of shelling out to `cargo-ai`. Triggers: \"connect Cargo to Claude Desktop\", \"add Cargo to ChatGPT\", \"Cargo MCP server\", \"mcp.getcargo.io\", \"use Cargo without installing anything\", \"which Cargo tool do I call\", \"search_actions\", \"execute_action_batch\", \"MCP server is showing the wrong workspace\". Tools: whoami, search_actions, get_action_schema, execute_action, execute_action_batch, get_run, query_models. Skip when: you have a shell and the job is a workflow, a project deploy, a full SQL export, or a mailbox — use the CLI skills; when publishing an MCP server out of your own workspace or attaching one to a Cargo agent — use cargo-ai."
-version: "1.3.1"
+description: "Uses Cargo from Claude Desktop, ChatGPT or any MCP client through the hosted server at https://mcp.getcargo.io/mcp, with nothing to install: connects a client, prices and runs an action on one record or a batch, checks its status, and reads workspace data with one SQL SELECT. Triggers: \"connect Cargo to Claude Desktop\", \"add Cargo to ChatGPT\", \"Cargo MCP server\", \"mcp.getcargo.io\", \"use Cargo without installing anything\", \"which Cargo tool do I call\", \"search_actions\", \"execute_action_batch\", \"MCP server is showing the wrong workspace\". Tools: whoami, search_actions, get_action_schema, execute_action, execute_action_batch, get_run, query_models. Skip when: a shell is available and the job is a workflow, a project deploy, a full SQL export, or a mailbox, use the CLI skills; when publishing an MCP server from the workspace or attaching one to a Cargo agent, use cargo-ai."
+version: "1.4.1"
 compatibility: Requires the hosted Cargo MCP server at https://mcp.getcargo.io/mcp — OAuth (discovered from the 401 challenge) or a workspace-scoped API token as a bearer. The CLI is needed only for the jobs this skill routes away
 homepage: https://github.com/getcargohq/cargo-skills
 metadata:
@@ -39,7 +39,7 @@ which.**
 | Run one action, or one action over many records | either; MCP if it is already connected |
 | Find what Cargo can do, and what it costs | either (`search_actions` is the MCP half) |
 | Read records off a model | either |
-| SQL reads over models: one SELECT, joins, aggregates, CTEs, up to 50 rows | **MCP** (`query_models`), no CLI needed |
+| One SELECT over models (aggregates, joins), 50 rows max | either (`query_models` is the MCP half) |
 | Full SQL result sets, exports | **CLI** ([`cargo-storage`](../cargo-storage/SKILL.md)) |
 | Build or edit a multi-step workflow, tool, or play | **CLI** ([`cargo-orchestration`](../cargo-orchestration/SKILL.md)) |
 | GTM as Code: project plan and deploy | **CLI** ([`cargo-project`](../cargo-project/SKILL.md)) |
@@ -49,7 +49,7 @@ which.**
 
 The rule underneath the table: **MCP is the runtime, the CLI is the platform.**
 Seventeen tools cover discovering an action, running it, watching it finish,
-reading data back (SQL included), and reading the workspace context. Everything that *builds* something reusable is CLI only. An
+reading data back, and reading the workspace context. Everything that *builds* something reusable is CLI only. An
 agent holding both should prefer the CLI for anything the user will want to
 re-run or version, and MCP for one-shot execution inside a conversation.
 
@@ -175,6 +175,22 @@ like the rest. The signed-out catalog lists those presets too, addressed as
 answers for them from the template. Once signed in, the same `templateSlug`
 action runs the workspace's own copy of the preset.
 
+**Finding an email or a phone, or verifying an email? Run the preset tool first.**
+Every workspace is seeded with read-only **Find email**, **Find phone** and
+**Verify email** tools: the multi-provider waterfall, each found email verified,
+already built. Address them by template slug, with no search or uuid needed:
+`{"kind":"tool","templateSlug":"email_waterfall"}` (Find email),
+`phone_waterfall` (Find phone), `email_validator` (Verify email). Pass that
+action to `get_action_schema` to see its inputs, then to
+`execute_action_batch` with records like
+`{"firstName":"Ada","lastName":"Lovelace","companyDomain":"example.com"}` or
+`{"linkedinUrl":"https://www.linkedin.com/in/ada"}`. Find email returns
+`{email}` and nothing else, and because tool inputs are not checked, a
+snake_case key is dropped silently and the row comes back empty. Chaining
+provider actions by hand is the fallback, for when the tool is missing or the
+user wants a custom order
+([`cargo-gtm` waterfall strategy](../cargo-gtm/references/waterfall-strategy.md)).
+
 ## Three ways this goes wrong
 
 **Fanning out `execute_action`.** One call per record is slower, bills more, and
@@ -196,12 +212,12 @@ sample. Full discipline:
 
 **Paging rows out of `query_models`.** It runs one read-only SQL SELECT over
 `dataset.model` references (take the exact reference from `describe_model`),
-joins, aggregates and CTEs allowed, and returns at most 50 rows (`limit`,
-default 20). One statement only: a semicolon, or anything other than a SELECT,
-is refused. Answer "how many", "grouped by", or "joined to" with the aggregate
-in SQL, never by pulling rows and counting them yourself: `truncated: true`
-means the cap cut the answer. A full result set is the one SQL job left for the
-CLI ([`cargo-storage`](../cargo-storage/SKILL.md)).
+joins and aggregates allowed. It takes a single statement (a semicolon is
+refused) and returns at most 50 rows (default 20); `truncated: true` means the
+cap was hit and rows are missing. Answer
+"how many", "grouped by", or "joined to" with the aggregate in SQL, never by
+pulling rows and counting them yourself, which silently truncates at the cap. A
+full result set is a CLI job ([`cargo-storage`](../cargo-storage/SKILL.md)).
 
 ## Anything that touches a person
 

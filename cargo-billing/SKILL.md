@@ -1,7 +1,7 @@
 ---
 name: cargo-billing
-description: "Understand what Cargo is costing — remaining credits, usage broken down by workflow, connector, or agent, subscription state, and invoice history. Triggers: \"how many credits do I have left\", \"what did that cost\", \"why is my bill so high\", \"am I about to run out\", \"will this fit in our budget\", \"show me my invoices\", \"how much have I spent this month\", \"what plan am I on\", \"what do I get for free\", \"how many free credits\", \"can I afford this run\", \"add a card\", \"update my payment method\", \"why was my card declined\". Needs a token with admin access. Skip when: attributing spend to specific nodes or cutting a play cost — use cargo-diagnostics."
-version: "2.1.3"
+description: "Reports what Cargo is costing: remaining credits, usage by workflow, connector or agent, the plan, and invoices. New accounts start with 100 free credits, no card. Triggers: \"how many credits do I have left\", \"what did that cost\", \"why is my bill so high\", \"am I about to run out\", \"will this fit in our budget\", \"show me my invoices\", \"how much have I spent this month\", \"what plan am I on\", \"what do I get for free\", \"how many free credits\", \"can I afford this run\", \"add a card\", \"update my payment method\", \"why was my card declined\". Needs a token with admin access. Skip when: attributing spend to specific nodes or cutting a play cost, use cargo-diagnostics."
+version: "2.1.7"
 compatibility: Requires @cargo-ai/cli (npm). Sign in or create an account with `cargo-ai login --email` (emailed code, no browser), `--oauth`, or an API token
 homepage: https://github.com/getcargohq/cargo-skills
 metadata:
@@ -214,19 +214,20 @@ Remaining credits = `subscriptionAvailableCreditsCount + additionalAvailableCred
 
 ### The free tier
 
-A new account starts with **100 free credits and no card on file**. When `subscription get` shows a fresh or near-fresh balance, answer cost questions against that budget rather than as an abstract number — "you've used 12 of your 100 free credits" is the useful answer to "how am I doing?", and it is also the honest one when the user is deciding whether to keep going.
+A new account starts with **100 free credits, valid for its first 30 days, and no card on file**. When `subscription get` shows a fresh or near-fresh balance, answer cost questions against that budget rather than as an abstract number — "you've used 12 of your 100 free credits" is the useful answer to "how am I doing?", and it is also the honest one when the user is deciding whether to keep going.
 
 What 100 credits buys, as ballpark anchors (per-action costs in [`../cargo-gtm/references/credits-cost-table.md`](../cargo-gtm/references/credits-cost-table.md)):
 
 | Work | Cost | 100 credits ≈ |
 |---|---|---|
 | Source leads — `salesNavigator.searchLeads` | 0.2/record | ~500 leads |
-| Enrich from a LinkedIn URL + verified email — `aiArk.enrichPerson` | 0.1 | ~1,000 people |
-| Verify an email — `waterfall.verifyEmail` | 0.1 | ~1,000 checks |
+| Enrich a profile from a LinkedIn URL — `aiArk.enrichPerson` | 0.1 | ~1,000 people |
+| Find a verified work email — the Find email tool (`email_waterfall`) | 1.1–4 per hit | ~25–90 emails |
+| Verify an email you already hold — the Verify email tool (`email_validator`) | 0.2 | ~500 checks |
 | Full contact enrichment — `waterfall.enrichContact` | 2 | ~50 contacts |
-| Find a phone — `FullEnrich.findPhone` | 6 | ~16 numbers |
+| Find a phone — the Find phone tool (`phone_waterfall`) | 3–7 | ~14–33 numbers |
 
-The [quickstart demo](../cargo-quickstart/SKILL.md) spends about **5**. Phone lookups are the fastest way to burn a free tier, so phone is the **guarded lever**: the escalation tier runs 3–7 credits/record, ~10× email, and never belongs in a default chain — it enters a plan only on explicit user request, on qualified leads only. Full spend rules in [`../cargo-gtm/references/cost-discipline.md`](../cargo-gtm/references/cost-discipline.md).
+The [quickstart demo](../cargo-quickstart/SKILL.md) spends at most **1.25**. Emails, phones and LinkedIn-from-email lookups default to Cargo's native tools (rule in [`../cargo-gtm/SKILL.md`](../cargo-gtm/SKILL.md#contact-data-cargos-native-tools-first-mandatory-default)). Phone lookups are the fastest way to burn a free tier, so phone is the **guarded lever**: the Find phone tool runs 3–7 credits/record, ~10× email, and never belongs in a default chain — it enters a plan only on explicit user request, on qualified leads only. Full spend rules in [`../cargo-gtm/references/cost-discipline.md`](../cargo-gtm/references/cost-discipline.md).
 
 ### Adding a card
 
