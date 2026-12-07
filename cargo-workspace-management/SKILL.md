@@ -1,7 +1,7 @@
 ---
 name: cargo-workspace-management
 description: "Administers a Cargo workspace: invites teammates, creates and rotates API tokens, organizes plays, tools and agents into folders, checks roles, uploads CSVs for batch runs, and sends bug reports or feature requests to the Cargo team. Triggers: \"invite my teammate\", \"create an API token for CI\", \"who has access\", \"organize these into folders\", \"rotate that token\", \"upload this CSV for a batch\", and for feedback: \"report this bug to Cargo\", \"send feedback to the Cargo team\", \"this CLI command is broken\", \"request a feature\". Most commands need a token with admin access. Skip when: the question is about credits, plans, or invoices, use cargo-billing."
-version: "1.7.2"
+version: "1.8.0"
 compatibility: Requires @cargo-ai/cli (npm). Sign in or create an account with `cargo-ai login --email` (emailed code, no browser), `--oauth`, or an API token
 homepage: https://github.com/getcargohq/cargo-skills
 metadata:
@@ -40,7 +40,7 @@ cargo-ai login --email you@company.com  # emailed code, no browser; creates the 
 cargo-ai whoami                         # confirm the active workspace before any write
 ```
 
-Every command prints JSON to stdout; failures exit non-zero and print `{"error": "...", "status": ..., "body": ...}` to stderr. Anything that creates a run or a batch is async — pass `--wait-until-finished` or poll the matching `get`. **Admin-only:** user, role, and envVar writes require workspace-management write (admin) access. Any user can create, list, and remove their own tokens; admin access adds service-user tokens. Folder writes check folder write permission, and `report create` needs none. When the full skill bundle is installed, [`../cargo/references/prerequisites.md`](../cargo/references/prerequisites.md) adds the CLI version pin, token scopes, and the admin-only surface.
+Every command prints JSON to stdout; failures exit non-zero and print `{"error": "...", "status": ..., "body": ...}` to stderr. Anything that creates a run or a batch is async — pass `--wait-until-finished` or poll the matching `get`. **Admin-only:** user, role, and workspace or state envVar writes require workspace-management write (admin) access; an app's or worker's envVar writes need write permission on that app or worker. Any user can create, list, and remove their own tokens; admin access adds service-user tokens. Folder writes check folder write permission, and `report create` needs none. When the full skill bundle is installed, [`../cargo/references/prerequisites.md`](../cargo/references/prerequisites.md) adds the CLI version pin, token scopes, and the admin-only surface.
 
 ## Discover resources first
 
@@ -66,8 +66,8 @@ cargo-ai workspaceManagement token remove <token-uuid>
 cargo-ai workspaceManagement folder list
 cargo-ai workspaceManagement folder create --name <name> --emoji-slug <slug> --kind <kind>
 cargo-ai workspaceManagement report create --title <title> --description <description>
-cargo-ai workspaceManagement envVar list
-cargo-ai workspaceManagement envVar create --key <KEY> [--value <v>] [--secret]
+cargo-ai workspaceManagement envVar list [--state-uuid <uuid> | --app-uuid <uuid> | --worker-uuid <uuid>]
+cargo-ai workspaceManagement envVar create --key <KEY> [--value <v>] [--secret] [--state-uuid <uuid> | --app-uuid <uuid> | --worker-uuid <uuid>]
 ```
 
 ## Current user and workspace
@@ -270,7 +270,32 @@ cargo-ai workspaceManagement report create \
 
 ## Environment variables
 
-Workspace environment variables are **injected into every worker, app and agent** in
+Every env var Cargo stores lives here, under one command and one endpoint
+(`/v1/workspaceManagement/env-vars`). What it belongs to is picked by at most one flag on
+`list` and `create` (none for a workspace variable; more than one fails with
+`multipleOwners`):
+
+| Belongs to | Flag | Who reads it |
+|---|---|---|
+| Workspace | none | every worker, app and agent, and every `workspaceEnv()` pointer |
+| State | `--state-uuid <uuid>` | only the deploys Cargo runs for that project (a connected state), as their environment |
+| App | `--app-uuid <uuid>` | that app's build; overrides a workspace entry with the same key |
+| Worker | `--worker-uuid <uuid>` | that worker; overrides a workspace entry with the same key |
+
+A key is unique within what it belongs to, so the same key can exist on the workspace and on a
+worker. An app entry needs a public prefix (`VITE_`, `NEXT_PUBLIC_`, …) and cannot be
+secret (`secretNotSupportedForApp`). `update` and `remove` take the uuid whatever it
+belongs to. Workspace and state entries need workspace-management permissions; app and
+worker entries need permission on that app or worker.
+
+**State env vars are what a Cargo-run deploy reads for `secret()` and `env()`.** A
+deploy of a connected repository runs on Cargo, with no `.env` and no CI secrets, so a
+project's `secret("HUBSPOT_API_KEY")` resolves only if the state holds a
+`HUBSPOT_API_KEY`. They are handed to deploys only, never to the plan a pull request
+runs, and nothing inherits them. Their values are scrubbed from the run's logs.
+Settings → Projects → a project → Environment manages them in the app.
+
+Workspace entries are **injected into every worker, app and agent** in
 the workspace, and a worker- or app-level entry with the same key overrides them. One
 catalog, but *when* it is read depends on the consumer:
 

@@ -68,8 +68,8 @@ export CARGO_API_TOKEN=<token value>
 cargo-ai workspaceManagement envVar create --key CARGO_API_TOKEN --secret
 
 # Option B — this worker only (overrides a workspace entry of the same key)
-cargo-ai hosting worker env set --worker-uuid <worker-uuid> --key CARGO_API_TOKEN --secret   # --value omitted: read from $CARGO_API_TOKEN
-cargo-ai hosting worker env list --worker-uuid <worker-uuid>                                 # secret values come back as null
+cargo-ai workspaceManagement envVar create --worker-uuid <worker-uuid> --key CARGO_API_TOKEN --secret   # --value omitted: read from $CARGO_API_TOKEN
+cargo-ai workspaceManagement envVar list --worker-uuid <worker-uuid>                                    # secret values come back as null
 ```
 
 In a project, Option B is `defineWorker("my-api", { path, env: { CARGO_API_TOKEN: secret("CARGO_API_TOKEN") } })`.
@@ -113,7 +113,7 @@ app.use(
 
 Register it **before** the routes it covers so preflight `OPTIONS` requests are answered. List exact origins, taking the app's from `hosting app get <app-uuid>` → `url`, rather than `*` when the worker holds a workspace token.
 
-**2. The app gets the worker URL from an env var, not a hardcoded global.** An app's build receives every env var with a **public prefix** (`VITE_` for a Vite app; `NEXT_PUBLIC_`, `PUBLIC_` and the others work too), whether workspace-level or app-level (`POST /v1/hosting/env-vars` with `"kind":"app"`):
+**2. The app gets the worker URL from an env var, not a hardcoded global.** An app's build receives every env var with a **public prefix** (`VITE_` for a Vite app; `NEXT_PUBLIC_`, `PUBLIC_` and the others work too), whether workspace-level or app-level (`POST /v1/workspaceManagement/env-vars` with `appUuid`):
 
 ```bash
 cargo-ai workspaceManagement envVar create --key VITE_MY_API_URL \

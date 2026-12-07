@@ -10,6 +10,15 @@ The format is loosely based on [Keep a Changelog](https://keepachangelog.com/en/
 
 ## [Unreleased]
 
+### `cargo-hosting` 2.0.0, `cargo-workspace-management` 1.8.0, `cargo-project` 5.1.0, `cargo` 1.40.3, plugin 1.40.3: every env var is a workspace-management env var, and a state has its own
+
+Cargo stores app and worker env vars in the workspace-management table now, beside the workspace's, and adds state env vars. The `/v1/hosting/env-vars` routes, `api.hosting.envVars` and the `hosting app env-var` / `hosting worker env` commands are removed.
+
+- **`cargo-hosting` (major):** app and worker env vars are `workspaceManagement envVar list|create --app-uuid|--worker-uuid`, then `update|remove <uuid>`; the API is `POST /v1/workspaceManagement/env-vars` with `appUuid` or `workerUuid`. There is no `set` upsert: `create` fails with `keyAlreadyExists` on an existing key.
+- **`cargo-workspace-management`:** a table of what an env var can belong to (workspace, state, app, worker), who may manage each, and what state env vars are for.
+- **`cargo-project`:** a connected repository's deploy reads `secret()` and `env()` from the state's env vars, never handed to the PR plan. The CI recipe and the troubleshooting entry no longer say `secret()` is unavailable there.
+- **`cargo`:** the `CARGO_API_TOKEN` gotcha names the new per-worker command.
+
 ### `cargo-mcp` 1.4.1, `cargo` 1.40.2, plugin 1.40.2: a SQL read routes to MCP
 
 `cargo-mcp`'s skip clause and the router's CLI-versus-MCP table still sent "warehouse SQL" to the CLI, though the hosted server answers one read-only SELECT over the workspace's models through `query_models`. The CLI now keeps only full SQL result sets and exports. The `query_models` trap adds the single-statement rule (a semicolon is refused) and the `truncated` flag, which is true when the 50-row cap was hit. Checked against getcargohq/cargo master: `queryModels.ts`, `limits.ts` (`MAX_RECORD_LIMIT = 50`) and `transformQuery.ts`.

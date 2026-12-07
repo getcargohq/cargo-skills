@@ -45,7 +45,7 @@ The folder UUID doesn't exist. Folders are managed by the [`cargo-workspace-mana
 
 ## `app env` writes the wrong API URL
 
-By default `hosting app env` points at `https://api.getcargo.io`. For a different environment, override it: `cargo-ai hosting app env <app-uuid> --api-url <url>`. `hosting worker env` is different: it manages the worker's env vars (`list` / `set` / `remove`), it does not print a `.env.local`. Run a worker locally with `npm run dev` and export what it needs (see below).
+By default `hosting app env` points at `https://api.getcargo.io`. For a different environment, override it: `cargo-ai hosting app env <app-uuid> --api-url <url>`. A worker's own env vars live under `workspaceManagement envVar … --worker-uuid <uuid>`; nothing prints a `.env.local` for a worker. Run a worker locally with `npm run dev` and export what it needs (see below).
 
 ## Worker throws `Missing CARGO_API_TOKEN`
 
@@ -61,7 +61,7 @@ To scope it to one worker, see `SKILL.md` → "Worker env vars and secrets". Loc
 
 ## I set an env var but the worker doesn't see it
 
-Env vars are bound when a deployment is **promoted**, and non-secret values are also compiled into the bundle. The running deployment keeps the values it was promoted with. Run `deployment create` + `promote` again. To check which keys exist, list them: `workspaceManagement envVar list`, or `hosting worker env list --worker-uuid <uuid>` (`GET /v1/hosting/env-vars?workerUuid=<uuid>`) for worker-level entries.
+Env vars are bound when a deployment is **promoted**, and non-secret values are also compiled into the bundle. The running deployment keeps the values it was promoted with. Run `deployment create` + `promote` again. To check which keys exist, list them: `workspaceManagement envVar list`, or `workspaceManagement envVar list --worker-uuid <uuid>` (`GET /v1/workspaceManagement/env-vars?workerUuid=<uuid>`) for worker-level entries.
 
 Don't debug this by shipping an endpoint that echoes `Object.keys(c.env)`. The listing above answers the same question without a deploy.
 

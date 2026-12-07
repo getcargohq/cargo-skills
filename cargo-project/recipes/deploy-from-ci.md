@@ -15,7 +15,7 @@ leftover Actions deploy fails on the lock.
 | PR plan | Commented on every PR, updated on every commit, as a `Cargo` check | Whatever your workflow prints |
 | Merge deploy | `deploy --yes` as a service user, credential minted per run | `deploy --yes --json` with your token |
 | Large-impact gate | Built in (`cargo:approve-impact` label) | None — you build it |
-| `secret()` | **Unavailable** — use `workspaceEnv()` | Works (CI secrets as env vars) |
+| `secret()` | Resolves from the state's env vars, on deploys only | Works (CI secrets as env vars) |
 | Executions | Merge starts only what the PR previewed | Run on whatever deploy reaches them |
 
 ## A. Connect the repository
@@ -119,10 +119,15 @@ on their explicit yes — never to unblock a merge yourself.
   Otherwise it is **`held`** and stays pending for the next PR to preview. One pushed
   straight to the production branch is held too. See
   [`../guides/executions.md`](../guides/executions.md).
-- **`secret()` does not resolve** — a Cargo run has no `.env`. Store the value as a
-  workspace env var and reference it with `workspaceEnv("NAME")` at secret-typed
-  positions; for a worker or app `env`, which rejects `workspaceEnv()`, the workspace
-  env var is inherited automatically.
+- **`secret()` and `env()` read the state's env vars** — a Cargo run has no `.env`, so a
+  deploy is handed the variables stored on the state as its environment:
+  `cargo-ai workspaceManagement envVar create --state-uuid <state-uuid> --key NAME --secret`
+  (or Settings → Projects → the project → Environment). They reach **deploys only**: the
+  PR plan runs unreviewed code and never sees them, so it notes a missing value instead
+  of failing. Their values are scrubbed from run logs. To avoid copying a value into the
+  project at all, keep it as a workspace env var and point at it with
+  `workspaceEnv("NAME")` at secret-typed positions; a worker or app `env` rejects
+  `workspaceEnv()` because it inherits the workspace's variables already.
 - While Deploy on push is on, any other deploy of the state gets **409
   `stateAutoDeployed`** ("… If this run is a GitHub Actions deploy, delete
   .github/workflows/cargo-deploy.yml. To deploy by hand, turn auto-deploy off in

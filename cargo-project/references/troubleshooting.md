@@ -178,7 +178,9 @@ the project so it is previewed again.
 
 ## A connected-repo deploy fails on an unresolved `secret()`
 
-Cargo's run has no `.env`. Move the value into a workspace env var
-(`cargo-ai workspaceManagement envVar create --key NAME --secret`) and reference it with
-`workspaceEnv("NAME")` at the secret-typed position; workers and apps inherit workspace
-env vars without a reference.
+Cargo's run has no `.env`; its environment is the state's own env vars. Add the value
+there: `cargo-ai workspaceManagement envVar create --state-uuid <state-uuid> --key NAME --secret`
+(or Settings → Projects → the project → Environment), then re-run the deploy. A plan never
+receives them, so a plan only notes the missing value. Alternatively, keep it as a
+workspace env var and reference it with `workspaceEnv("NAME")` at the secret-typed
+position; workers and apps inherit workspace env vars without a reference.

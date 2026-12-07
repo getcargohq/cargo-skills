@@ -1,7 +1,7 @@
 ---
 name: cargo-hosting
 description: "Puts things on the internet from Cargo: deploys web apps (Vite and other static frameworks) and serverless workers that answer HTTP requests, manages their deployments, env vars and secrets, runs a worker locally, and adds custom domains. Triggers: \"build me a dashboard for this\", \"host this app\", \"give me a URL to share\", \"deploy this\", \"I need a webhook endpoint\", \"make it live\", \"promote to production\", \"ship a UI for my team\", \"give my worker an API token\", \"set a secret on the worker\", \"Missing CARGO_API_TOKEN\", \"my app cannot call my worker\", \"run the worker locally\", \"put it on my own domain\", \"make the site indexable by Google\". Skip when: the app or worker should be declared as committed workspace code, use cargo-project."
-version: "1.4.1"
+version: "2.0.0"
 compatibility: Requires @cargo-ai/cli (npm). Sign in or create an account with `cargo-ai login --email` (emailed code, no browser), `--oauth`, or an API token
 homepage: https://github.com/getcargohq/cargo-skills
 metadata:
@@ -88,9 +88,10 @@ cargo-ai hosting app env <app-uuid>
 cargo-ai hosting app env <app-uuid> --api-url https://api.getcargo.io
 
 # App env vars (public build-time values; take effect on the next deploy + promote)
-cargo-ai hosting app env-var list --app-uuid <app-uuid>
-cargo-ai hosting app env-var set --app-uuid <app-uuid> --key VITE_LOG_LEVEL --value debug
-cargo-ai hosting app env-var remove <env-var-uuid>                 # uuid from env-var list
+cargo-ai workspaceManagement envVar list --app-uuid <app-uuid>
+cargo-ai workspaceManagement envVar create --app-uuid <app-uuid> --key VITE_LOG_LEVEL --value debug
+cargo-ai workspaceManagement envVar update <env-var-uuid> --value info   # uuid from envVar list
+cargo-ai workspaceManagement envVar remove <env-var-uuid>
 
 # Update / remove
 cargo-ai hosting app update --uuid <app-uuid> --name "Renamed"
@@ -122,9 +123,9 @@ Next.js, SvelteKit and Nuxt are **not detected**: they fall through to the defau
 
 ### App env vars are public
 
-An app reads only env vars whose key starts with a **public prefix**: `VITE_`, `NEXT_PUBLIC_`, `PUBLIC_`, `NUXT_PUBLIC_`, `GATSBY_` or `REACT_APP_`. Any of these prefixes works whatever the framework. They come from workspace env vars and from app-level entries (`hosting app env-var set`, `POST /v1/hosting/env-vars` with `"kind":"app"`, or `defineApp({ env })` in a project). An app entry overrides a workspace entry with the same key. Every one of them is compiled into a bundle anyone can download. For that reason:
+An app reads only env vars whose key starts with a **public prefix**: `VITE_`, `NEXT_PUBLIC_`, `PUBLIC_`, `NUXT_PUBLIC_`, `GATSBY_` or `REACT_APP_`. Any of these prefixes works whatever the framework. They come from workspace env vars and from app-level entries (`workspaceManagement envVar create --app-uuid <uuid>`, `POST /v1/workspaceManagement/env-vars` with `appUuid`, or `defineApp({ env })` in a project). An app entry overrides a workspace entry with the same key. Every one of them is compiled into a bundle anyone can download. For that reason:
 
-- **App env vars cannot be secret.** The API rejects `isSecret: true` with `secretNotSupportedForApp`, a project's `defineApp` throws on a `secret()` value, and secret workspace entries never reach an app build. Credentials belong in a worker that the app calls. **`hosting app env-var set --help` shows a `--secret` example anyway (`CARGO_API_TOKEN` on an app) — it fails.** The flag is shared with the worker command; on an app the backend refuses it, create and update alike.
+- **App env vars cannot be secret.** The API rejects `isSecret: true` with `secretNotSupportedForApp`, a project's `defineApp` throws on a `secret()` value, and secret workspace entries never reach an app build. Credentials belong in a worker that the app calls. `envVar create --app-uuid <uuid> --secret` and `envVar update <uuid> --secret` on an app variable both fail.
 - Keys matching a platform key under any prefix (`*_CARGO_API_URL`, `*_CARGO_WORKSPACE_UUID`, `*_APP_BASE_PATH`, …) are reserved.
 - Values are baked in at build time, so a change needs a new deploy + promote.
 
@@ -178,7 +179,7 @@ A worker reads configuration from `c.env.KEY` (Hono context) or the `env` argume
 |---|---|---|
 | **Platform bindings** | automatic | `CARGO_API_URL`, `CARGO_WORKSPACE_UUID`, `CARGO_WORKER_UUID` |
 | **Workspace env vars** | `cargo-ai workspaceManagement envVar create --key K [--secret]` | every worker in the workspace (apps get only the non-secret, public-prefixed ones) |
-| **Worker env vars** | `cargo-ai hosting worker env set --worker-uuid <uuid> --key K [--secret]`, `defineWorker({ env })` in a project, or `POST /v1/hosting/env-vars` | that worker only, and a worker entry overrides a workspace entry with the same key |
+| **Worker env vars** | `cargo-ai workspaceManagement envVar create --worker-uuid <uuid> --key K [--secret]`, `defineWorker({ env })` in a project, or `POST /v1/workspaceManagement/env-vars` with `workerUuid` | that worker only, and a worker entry overrides a workspace entry with the same key |
 
 **`CARGO_API_TOKEN` is not injected by default.** `createCargoApi(c.env)` throws `Missing CARGO_API_TOKEN…` until you provide one. The one exception: a worker with a service user set (`hosting worker update --uuid <uuid> --run-as-user-uuid <service-user-uuid>`, or `defineWorker({ runAs })`) gets a temporary `CARGO_API_TOKEN` for that user, minted fresh on every publish (preview deployments included; the previous one is revoked) unless its env already sets the key. `worker create` has no `--run-as-user-uuid`; set it with `update`. The user must be a **service** user whose permissions yours cover (`runAsUserNotFound` / `runAsUserNotPermitted`) — creating one is in [`../cargo-workspace-management/SKILL.md`](../cargo-workspace-management/SKILL.md) → "Service users". Otherwise mint a workspace API token and store it as a secret before the first deploy:
 
@@ -192,8 +193,8 @@ cargo-ai workspaceManagement envVar create --key CARGO_API_TOKEN --secret \
 A workspace entry gives *every* worker that token. If only one worker should hold it, set it on that worker instead:
 
 - **Project:** `defineWorker("my-worker", { path, env: { CARGO_API_TOKEN: secret("CARGO_API_TOKEN") } })`.
-- **CLI:** `printf %s "$CARGO_API_TOKEN" | cargo-ai hosting worker env set --worker-uuid <uuid> --key CARGO_API_TOKEN --value - --secret` (omit `--value` to read `$CARGO_API_TOKEN` from the shell). `hosting worker env list --worker-uuid <uuid>` shows the keys, with secret values as `null`; `hosting worker env remove <env-var-uuid>` deletes one (uuid from `env list`), effective on the next deploy + promote.
-- **API:** `POST /v1/hosting/env-vars` with `{"kind":"worker","workerUuid":"<uuid>","key":"CARGO_API_TOKEN","value":"…","isSecret":true}`. From TypeScript that is `api.hosting.envVars.create(…)` in `@cargo-ai/api`, and `list` takes `{ workerUuid }`.
+- **CLI:** `cargo-ai workspaceManagement envVar create --worker-uuid <uuid> --key CARGO_API_TOKEN --secret` (omit `--value` to read `$CARGO_API_TOKEN` from the shell, which keeps it out of shell history). `envVar list --worker-uuid <uuid>` shows the keys, with secret values as `null`; `envVar update <env-var-uuid> --value <new>` changes one and `envVar remove <env-var-uuid>` deletes one (uuid from `envVar list`), effective on the next deploy + promote. `create` fails with `keyAlreadyExists` on a key the worker already has: update that one instead.
+- **API:** `POST /v1/workspaceManagement/env-vars` with `{"workerUuid":"<uuid>","key":"CARGO_API_TOKEN","value":"…","isSecret":true}`. From TypeScript that is `api.workspaceManagement.envVar.create(…)` in `@cargo-ai/api`, and `all` takes `{ workerUuid }`. The old `/v1/hosting/env-vars` routes and `api.hosting.envVars` are gone.
 
 **Values are captured at deploy time, not read live.** Bindings are attached when a deployment is promoted, and non-secret values are also compiled into the bundle as `process.env.KEY`. After adding or changing a variable, **run `deployment create` and `promote` again**. The running worker keeps the old values until then.
 
