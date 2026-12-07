@@ -40,7 +40,7 @@ cargo-ai login --email you@company.com  # emailed code, no browser; creates the 
 cargo-ai whoami                         # confirm the active workspace before any write
 ```
 
-Every command prints JSON to stdout; failures exit non-zero and print `{"error": "...", "status": ..., "body": ...}` to stderr. Anything that creates a run or a batch is async — pass `--wait-until-finished` or poll the matching `get`. **Admin-only:** user, role, and envVar writes require workspace-management write (admin) access. Any user can create, list, and remove their own tokens; admin access adds service-user tokens. Folder writes check folder write permission, and `report create` needs none. When the full skill bundle is installed, [`../cargo/references/prerequisites.md`](../cargo/references/prerequisites.md) adds the CLI version pin, token scopes, and the admin-only surface.
+Every command prints JSON to stdout; failures exit non-zero and print `{"error": "...", "status": ..., "body": ...}` to stderr. Anything that creates a run or a batch is async — pass `--wait-until-finished` or poll the matching `get`. **Admin-only:** user, role, and workspace or state envVar writes require workspace-management write (admin) access; an app's or worker's envVar writes need write permission on that app or worker. Any user can create, list, and remove their own tokens; admin access adds service-user tokens. Folder writes check folder write permission, and `report create` needs none. When the full skill bundle is installed, [`../cargo/references/prerequisites.md`](../cargo/references/prerequisites.md) adds the CLI version pin, token scopes, and the admin-only surface.
 
 ## Discover resources first
 
@@ -271,20 +271,21 @@ cargo-ai workspaceManagement report create \
 ## Environment variables
 
 Every env var Cargo stores lives here, under one command and one endpoint
-(`/v1/workspaceManagement/env-vars`). What it belongs to is its **scope**, picked by
-at most one flag on `list` and `create`:
+(`/v1/workspaceManagement/env-vars`). What it belongs to is picked by at most one flag on
+`list` and `create` (none for a workspace variable; more than one fails with
+`multipleOwners`):
 
-| Scope | Flag | Who reads it |
+| Belongs to | Flag | Who reads it |
 |---|---|---|
 | Workspace | none | every worker, app and agent, and every `workspaceEnv()` pointer |
 | State | `--state-uuid <uuid>` | only the deploys Cargo runs for that project (a connected state), as their environment |
 | App | `--app-uuid <uuid>` | that app's build; overrides a workspace entry with the same key |
 | Worker | `--worker-uuid <uuid>` | that worker; overrides a workspace entry with the same key |
 
-A key is unique within its scope, so the same key can exist on the workspace and on a
+A key is unique within what it belongs to, so the same key can exist on the workspace and on a
 worker. An app entry needs a public prefix (`VITE_`, `NEXT_PUBLIC_`, …) and cannot be
-secret (`secretNotSupportedForApp`). `update` and `remove` take the uuid whatever the
-scope. Workspace and state entries need workspace-management permissions; app and
+secret (`secretNotSupportedForApp`). `update` and `remove` take the uuid whatever it
+belongs to. Workspace and state entries need workspace-management permissions; app and
 worker entries need permission on that app or worker.
 
 **State env vars are what a Cargo-run deploy reads for `secret()` and `env()`.** A

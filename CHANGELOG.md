@@ -15,7 +15,7 @@ The format is loosely based on [Keep a Changelog](https://keepachangelog.com/en/
 Cargo stores app and worker env vars in the workspace-management table now, beside the workspace's, and adds state env vars. The `/v1/hosting/env-vars` routes, `api.hosting.envVars` and the `hosting app env-var` / `hosting worker env` commands are removed.
 
 - **`cargo-hosting` (major):** app and worker env vars are `workspaceManagement envVar list|create --app-uuid|--worker-uuid`, then `update|remove <uuid>`; the API is `POST /v1/workspaceManagement/env-vars` with `appUuid` or `workerUuid`. There is no `set` upsert: `create` fails with `keyAlreadyExists` on an existing key.
-- **`cargo-workspace-management`:** a scope table (workspace, state, app, worker), who may manage each, and what state env vars are for.
+- **`cargo-workspace-management`:** a table of what an env var can belong to (workspace, state, app, worker), who may manage each, and what state env vars are for.
 - **`cargo-project`:** a connected repository's deploy reads `secret()` and `env()` from the state's env vars, never handed to the PR plan. The CI recipe and the troubleshooting entry no longer say `secret()` is unavailable there.
 - **`cargo`:** the `CARGO_API_TOKEN` gotcha names the new per-worker command.
 
