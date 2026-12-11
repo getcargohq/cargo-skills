@@ -91,7 +91,7 @@ npm run dev                              # → http://localhost:8787  (docs: /do
 
 ## Calling a worker from an app
 
-An app and a worker live on different root domains (`*.app.getcargo.run` vs `*.worker.getcargo.run`), so the browser treats every call as **cross-origin**. Two pieces are needed.
+An app and a worker live on different root domains (`*.app.getcargo.run` vs `*.worker.getcargo.run`), so the browser treats every call as **cross-origin**. CORS only decides which pages a browser lets read the response: the worker URL is public, and curl or any server calls it with no CORS check at all. So a worker that holds a Cargo token checks the caller on every route, and holds no more access than those routes need. Four pieces are needed.
 
 **1. The worker answers CORS for the app's origin.** `hono` is already installed as a dependency of `@cargo-ai/worker-sdk`:
 
@@ -111,9 +111,33 @@ app.use(
 );
 ```
 
-Register it **before** the routes it covers so preflight `OPTIONS` requests are answered. List exact origins, taking the app's from `hosting app get <app-uuid>` → `url`, rather than `*` when the worker holds a workspace token.
+Register it **before** the routes it covers and before the caller check below, so preflight `OPTIONS` requests, which carry no credentials, are answered. List exact origins, taking the app's from `hosting app get <app-uuid>` → `url`, rather than `*`.
 
-**2. The app gets the worker URL from an env var, not a hardcoded global.** An app's build receives every env var with a **public prefix** (`VITE_` for a Vite app; `NEXT_PUBLIC_`, `PUBLIC_` and the others work too), whether workspace-level or app-level (`POST /v1/hosting/env-vars` with `"kind":"app"`):
+**2. The worker accepts only a signed-in member of its own workspace.** Register this after the CORS middleware and before the routes:
+
+```ts
+app.use("/api/*", async (c, next) => {
+  // c.env is empty under `npm run dev`, so fall back to process.env there.
+  const env = (key: string) => c.env[key] ?? globalThis.process?.env[key];
+  const workspaceUuid = env("CARGO_WORKSPACE_UUID");
+  const authorization = c.req.header("authorization");
+  if (authorization?.startsWith("Bearer ") !== true) {
+    return c.json({ errorMessage: "Sign in with Cargo." }, 401);
+  }
+  const res = await fetch(`${env("CARGO_API_URL")}/v1/workspaceManagement/workspaces/current`, {
+    headers: { authorization, "selected-workspace-uuid": workspaceUuid ?? "" },
+  });
+  const body = res.ok ? ((await res.json()) as { workspace?: { uuid?: string } }) : undefined;
+  if (workspaceUuid === undefined || body?.workspace?.uuid !== workspaceUuid) {
+    return c.json({ errorMessage: "Not a member of this workspace." }, 403);
+  }
+  return next();
+});
+```
+
+This is the request `@cargo-ai/app-sdk` makes to decide whether a signed-in user may open an app: Cargo answers 401 for someone outside the workspace. It admits any member whose role can read the workspace (every built-in role can), whether they call from this app, another app or with an API token. Comparing `workspace.uuid` matters because an API token is answered for the workspace it belongs to whatever the header names. Membership is the floor: a route that does something not every member may do checks that too before acting. Locally, export `CARGO_API_URL` and `CARGO_WORKSPACE_UUID` before `npm run dev`.
+
+**3. The app sends the viewer's sign-in, to a worker URL from an env var.** An app built on `@cargo-ai/app-sdk` already signs the viewer in with Cargo; forward that token. It carries the viewer's own Cargo access, so send it only to your worker and never log the header. The worker URL comes from an env var, not a hardcoded global. An app's build receives every env var with a **public prefix** (`VITE_` for a Vite app; `NEXT_PUBLIC_`, `PUBLIC_` and the others work too), whether workspace-level or app-level (`POST /v1/hosting/env-vars` with `"kind":"app"`):
 
 ```bash
 cargo-ai workspaceManagement envVar create --key VITE_MY_API_URL \
@@ -121,10 +145,25 @@ cargo-ai workspaceManagement envVar create --key VITE_MY_API_URL \
 ```
 
 ```ts
-const res = await fetch(`${import.meta.env.VITE_MY_API_URL}/api/data`);
+import { useCargoAuthProvider } from "@cargo-ai/app-sdk";
+
+const { getAccessToken } = useCargoAuthProvider(); // in a component under CargoRefineApp
+
+// in an event handler or a react-query queryFn:
+const res = await fetch(`${import.meta.env.VITE_MY_API_URL}/api/data`, {
+  headers: { authorization: `Bearer ${await getAccessToken()}` },
+});
 ```
 
 Redeploy the app after setting it, because the value is baked into the build. App env vars can't be secret. The API rejects `isSecret` for apps, and secret workspace entries never reach an app build, because the bundle is public. That is exactly why the token stays in the worker.
+
+**4. The worker runs as a service user with only what its routes need.** A token from `token create` carries every permission of the person who minted it, often an admin, and every caller who passes the check above acts with it. Give the worker a service user whose role allows only the actions its routes call (see `cargo-workspace-management` → Service users), then run the worker as it:
+
+```bash
+cargo-ai hosting worker update --uuid <worker-uuid> --run-as-user-uuid <service-user-uuid>
+```
+
+Cargo then binds a temporary `CARGO_API_TOKEN` for that user at each publish, unless the worker or workspace env already sets the key, so remove a minted one first. Deploy and promote for it to take effect.
 
 ## Logging errors
 
@@ -146,4 +185,4 @@ Read them with `cargo-ai hosting worker logs list --worker-uuid <uuid> --levels 
 
 - **App** — you want a UI (dashboard, internal tool, data grid). Vite SPA, `app init`, `app env` prints `.env.local` for local dev.
 - **Worker** — you want an HTTP endpoint with no UI (webhook receiver, API, custom integration backend). Edge `fetch` handler, `worker init`, `npm run dev` for local dev, runtime config from `c.env`.
-- **Both** — a UI that needs server-side secrets. Keep the token in the worker, call it from the app, and configure CORS as above.
+- **Both** — a UI that needs server-side secrets. Keep the token in the worker, call it from the app with the viewer's sign-in, and set up CORS and the caller check as above.
