@@ -19,10 +19,10 @@ You can build the exact same string from data the CLI already exposes.
 - `<baseUrl>` — `cargo-ai whoami` → `.baseUrl` (e.g. `https://api.getcargo.io`).
   Note the path is `/v1/models/...`, **not** `/v1/storage/models/...`.
 - `<model-uuid>` — the ingest model's UUID.
-- `<api-token>` — any workspace API token. The token may carry **zero
-  permissions**; this route is explicitly allowed for permission-less tokens so
-  the URL can be handed to a third-party system safely. The app auto-creates one
-  named `Quick access` for exactly this.
+- `<api-token>`: a dedicated token with **no permissions** (`permissions: []`).
+  This route is explicitly allowed for permission-less tokens, and whoever holds
+  the URL holds the token, so never hand out one that carries a user's access.
+  The app creates one named `Webhook` for the URL it shows.
 
 `token` can also be sent as an `Authorization: Basic <token>` header instead of a
 query param — preferable when the receiving system supports custom headers, since
@@ -38,22 +38,31 @@ cargo-ai storage model get <model-uuid> | jq '{uuid, slug, extractorSlug, kind, 
 cargo-ai connection integration get http | jq -c '.integration.extractors.listenHook.mode'
 # → {"kind":"ingest"}
 
-# 3. Pick or create a token (the raw value is on the list response)
-cargo-ai workspaceManagement token list | jq -r '.tokens[0].token'
-cargo-ai workspaceManagement token create --name "Webhook — <model-slug>" | jq -r '.token.token'
+# 3. Find a permission-less token you own that already serves this sender alone (names only, no values)
+cargo-ai workspaceManagement token list | jq -c '.tokens[] | select(.permissions == []) | {uuid, name}'
 ```
 
-One-liner that assembles it:
+Never take the first `token list` entry or a token from `token create`: either
+can carry the full access of the user who owns it, often an admin. `token create`
+cannot mint a permission-less token, so create one through the API (a caller token
+that is itself scoped gets 403), one per sending system so each can be revoked
+alone.
+
+Create one and assemble the URL:
 
 ```bash
 MODEL_UUID=<model-uuid>
 BASE=$(cargo-ai whoami | jq -r '.baseUrl')
-TOKEN=$(cargo-ai workspaceManagement token list | jq -r '.tokens[0].token')
-echo "$BASE/v1/models/$MODEL_UUID/records/ingest?token=$TOKEN"
+TOKEN=$(curl -s -X POST "$BASE/v1/workspaceManagement/tokens" \
+  -H "authorization: Bearer $CARGO_API_TOKEN" -H "content-type: application/json" \
+  -d '{"name":"Ingest: <sending-system>","permissions":[]}' -f | jq -er '.token.token')
+echo "$BASE/v1/models/$MODEL_UUID/records/ingest"   # the URL, without the token
 ```
 
-> Token values are secrets. Print the URL for the user to copy; don't write it
-> into a file, a commit, or a report.
+> Token values are secrets. Hand the token to the sending system through its
+> secret store, as the `Authorization: Basic` header where it takes one. Where it
+> takes only a URL, the URL with `?token=` is itself a secret and travels the same
+> way. Don't print the token or write it into chat, a file, a commit, or a report.
 
 ## Skip models where Cargo owns the hook
 

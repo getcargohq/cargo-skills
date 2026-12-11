@@ -1,7 +1,7 @@
 ---
 name: cargo-storage
 description: "Works with the business data in a Cargo workspace: inspects and changes models (Companies, Contacts, Deals…), columns, datasets and relationships, and queries records with SQL. Triggers: \"what models do I have\", \"show me the schema\", \"add a column for\", \"how many contacts do I have\", \"SELECT … FROM\", \"query my companies table\", \"join contacts to companies\", \"what is the DDL\", \"set up a webhook-fed model\", \"where does this field live\", \"import this into a model\", \"unify these models\", \"merge duplicate accounts\", \"link contacts to companies\", \"set up a relationship between\". Skip when: querying run or batch telemetry rather than business data, use cargo-orchestration; naming a reusable filtered audience, use cargo-segmentation."
-version: "1.5.1"
+version: "1.5.2"
 compatibility: Requires @cargo-ai/cli (npm). Sign in or create an account with `cargo-ai login --email` (emailed code, no browser), `--oauth`, or an API token
 homepage: https://github.com/getcargohq/cargo-skills
 metadata:
@@ -164,12 +164,18 @@ assembled from values the CLI already exposes:
 <baseUrl>/v1/models/<model-uuid>/records/ingest?token=<api-token>
 ```
 
+Use a **dedicated token with no permissions**: the route needs none, and whoever holds the URL holds the token. Never take the first `token list` entry or a token from `token create`: either can carry the full access of the user who owns it, often an admin. An existing token qualifies only if `token list` shows it with `permissions: []` and it already serves this sender alone. `token create` cannot mint one, so create it through the API (a caller token that is itself scoped gets 403), one per sending system so each can be revoked alone:
+
 ```bash
 MODEL_UUID=<model-uuid>
 BASE=$(cargo-ai whoami | jq -r '.baseUrl')
-TOKEN=$(cargo-ai workspaceManagement token list | jq -r '.tokens[0].token')
-echo "$BASE/v1/models/$MODEL_UUID/records/ingest?token=$TOKEN"
+TOKEN=$(curl -s -X POST "$BASE/v1/workspaceManagement/tokens" \
+  -H "authorization: Bearer $CARGO_API_TOKEN" -H "content-type: application/json" \
+  -d '{"name":"Ingest: <sending-system>","permissions":[]}' -f | jq -er '.token.token')
+echo "$BASE/v1/models/$MODEL_UUID/records/ingest"   # the URL, without the token
 ```
+
+Hand the token to the sending system through its secret store, as an `Authorization: Basic <token>` header where it takes one. Where it takes only a URL, the URL with `?token=` is itself a secret and travels the same way. Don't print the token or paste it into chat, a file or a report.
 
 **Not for workflows.** A Cargo workflow writes to a model with the native
 `modelUpsert` / `modelInsert` action (see `cargo-orchestration` →
