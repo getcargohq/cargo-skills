@@ -168,9 +168,13 @@ Use a **dedicated token with no permissions**: the route needs none, and whoever
 
 ```bash
 MODEL_UUID=<model-uuid>
-BASE=$(cargo-ai whoami | jq -r '.baseUrl')
+WHOAMI=$(cargo-ai whoami)
+BASE=$(echo "$WHOAMI" | jq -r '.baseUrl')
+AUTH="${CARGO_API_TOKEN:-$(jq -er '.accessToken' "$HOME/.config/cargo-ai/credentials.json")}"
 TOKEN=$(curl -s -X POST "$BASE/v1/workspaceManagement/tokens" \
-  -H "authorization: Bearer $CARGO_API_TOKEN" -H "content-type: application/json" \
+  -H "authorization: Bearer $AUTH" \
+  -H "selected-workspace-uuid: $(echo "$WHOAMI" | jq -r '.workspace.uuid')" \
+  -H "content-type: application/json" \
   -d '{"name":"Ingest: <sending-system>","permissions":[]}' -f | jq -er '.token.token')
 echo "$BASE/v1/models/$MODEL_UUID/records/ingest"   # the URL, without the token
 ```
