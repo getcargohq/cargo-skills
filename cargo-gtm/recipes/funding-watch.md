@@ -126,7 +126,7 @@ For `execute-batch` runs, use `cargo-ai orchestration batch download --uuid <bat
 
 ## Alternative provider
 
-`getFunding` is the only credits-based funding action in the catalog. Where it misses, `companyEnrich.enrichByDomain` (0.25) carries a coarser funding block, `peopleDataLabs.queryCompanies` (3 per company, PDL SQL) can filter on round fields (`latest_funding_stage`, `last_funding_date`) directly, and investor filters go to `theirStack.searchCompanies` (`fields.company_investors_partial_match_or`, 0.5 per company; PDL has no investor field) — see [`portfolio-prospecting.md`](portfolio-prospecting.md).
+`getFunding` is the only credits-based funding action in the catalog. Where it misses, `companyEnrich.enrichByDomain` (0.25) carries a coarser funding block, `peopleDataLabs.queryCompanies` (4 per company, PDL SQL) can filter on round fields (`latest_funding_stage`, `last_funding_date`) directly, and investor filters go to `theirStack.searchCompanies` (`fields.company_investors_partial_match_or`, 0.5 per company; PDL has no investor field) — see [`portfolio-prospecting.md`](portfolio-prospecting.md).
 
 ## When stuck — file a workspace report
 

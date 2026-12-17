@@ -69,7 +69,7 @@ Outputs are minimal: `findEmail` returns `{ email }` only when Enrow qualifies t
 ## Position in the waterfall
 
 - `findEmail` — **late escalation rung** of the CONTACT-stage find-email chain, outside the default order (see [`../references/stage-action-map.md`](../references/stage-action-map.md), Find email — "Alt mid-tier").
-- `verifyEmail` — **VERIFY stage, alternative rung** at the default 0.1 price, alongside `zeroBounce.verifyEmail` and `enrichley.verify`.
+- `verifyEmail` — **VERIFY stage, alternative rung** at the default 0.1 price, alongside `enrichley.verify` (`zeroBounce.verifyEmail` is 0.2).
 
 ## Recurring use
 

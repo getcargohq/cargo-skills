@@ -6,7 +6,7 @@ last-reviewed: 2026-07-09
 
 # enrichley (Enrichley)
 
-Dedicated email verification. **One credits-based action, 0.1 credits** — same price as the single-provider default `waterfall.verifyEmail` (0.1) and as `zeroBounce.verifyEmail` (0.1), which makes it another equal-cost second-opinion candidate when a first verdict is ambiguous. Two things set it apart: the action slug is **`verify`** (not `verifyEmail`), and its output flags **secure-email-gateway domains** (`mx_secure_email_gateway`), where SMTP-based verdicts are least trustworthy.
+Dedicated email verification. **One credits-based action, 0.1 credits** — same price as the single-provider default `waterfall.verifyEmail` (0.1) and half `zeroBounce.verifyEmail` (0.2), which makes it the equal-cost second-opinion candidate when a first verdict is ambiguous. Two things set it apart: the action slug is **`verify`** (not `verifyEmail`), and its output flags **secure-email-gateway domains** (`mx_secure_email_gateway`), where SMTP-based verdicts are least trustworthy.
 
 > **Email, phone and LinkedIn-from-email default to Cargo's native tools, not to this provider.** Find email (`email_waterfall`), Find phone (`phone_waterfall`), Find LinkedIn URL from email (`find_linkedin_url_from_personal_email`) and Verify email (`email_validator`) are Cargo-maintained waterfalls with far higher coverage than any single provider ([`../SKILL.md`](../SKILL.md#contact-data-cargos-native-tools-first-mandatory-default)). The chains and "default" rungs on this page rank the single-provider tier, which runs only when the user names a provider, explicitly asks for the cheapest path, or the tool is missing from the workspace. Say which.
 
@@ -60,7 +60,7 @@ Keep an email when either verifier passes it cleanly; drop it only when both agr
 
 ## Position in the waterfall
 
-**VERIFY stage, alternative rung.** Default chain: `waterfall.verifyEmail` (0.1) first; `zeroBounce.verifyEmail` / `enrichley.verify` (0.1) as equal-cost second opinions; `icypeas.verifyEmail` (0.01) when volume dominates.
+**VERIFY stage, alternative rung.** Default chain: `waterfall.verifyEmail` (0.1) first; `enrichley.verify` (0.1) as the equal-cost second opinion, `zeroBounce.verifyEmail` (0.2) as the other; `icypeas.verifyEmail` (0.01) when volume dominates.
 
 ## Recurring use
 

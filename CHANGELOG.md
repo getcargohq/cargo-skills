@@ -10,6 +10,10 @@ The format is loosely based on [Keep a Changelog](https://keepachangelog.com/en/
 
 ## [Unreleased]
 
+### `cargo-gtm` 2.11.1, `cargo` 1.40.3, `cargo-billing` 2.1.8, `cargo-diagnostics` 1.6.3, plugin 1.40.3: credit costs re-priced (2026-12-16)
+
+Cargo changed the credit cost of several integration actions on 2026-12-16, and every page that quoted an old price, or a sum, ratio or cheapest-first order built on one, now carries the new one: `linkup.instruct` 1 → 0.5 standard / 2 deep (same as `search`); every `peopleDataLabs` action 3 → 4; `FullEnrich.findPhone` 6 → 7 and `findPhoneAndEmail` 7 → 8; `findyMail.findPhone` and `forager.findPhone` 5 → 6; `prospeo.findPhone` 3 → 6; `datagma.findPhone`, `findPhoneAndEmail` and `enrichPerson` 8 → 12; `contactOut.enrich` contact tiers 1 / 2 / 3 → 1 / 4 (emails or phone) / 8 (both); `zeroBounce.verifyEmail` 0.1 → 0.2. The preset tools' declared ranges follow: Find email 1.1–4 → 1.2–4.2, Find phone 3–7 → 4–7, Find LinkedIn URL from email 1–3 → 1–4, Find work email from LinkedIn URL 0.5–3 → 0.5–4. The phone ladder is now `aiArk.findMobilePhone` (0.5) → `prospeo` / `forager` / `findyMail` (6) → `FullEnrich` / `waterfall` (7) → `datagma` (12) → `cleon1` (15), and `zeroBounce` costs double `waterfall.verifyEmail`, the same as `neverBounce`.
+
 ### `cargo-mcp` 1.4.1, `cargo` 1.40.2, plugin 1.40.2: a SQL read routes to MCP
 
 `cargo-mcp`'s skip clause and the router's CLI-versus-MCP table still sent "warehouse SQL" to the CLI, though the hosted server answers one read-only SELECT over the workspace's models through `query_models`. The CLI now keeps only full SQL result sets and exports. The `query_models` trap adds the single-statement rule (a semicolon is refused) and the `truncated` flag, which is true when the 50-row cap was hit. Checked against getcargohq/cargo master: `queryModels.ts`, `limits.ts` (`MAX_RECORD_LIMIT = 50`) and `transformQuery.ts`.

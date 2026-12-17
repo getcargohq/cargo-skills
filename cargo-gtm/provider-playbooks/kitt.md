@@ -54,7 +54,7 @@ cargo-ai orchestration action execute \
 
 ## Position in the waterfall
 
-**VERIFY stage, budget rung.** `icypeas.verifyEmail` (0.01, bulk floor) → **kitt (0.05, cheap + diagnostics)** → `waterfall.verifyEmail` (0.1, priority default) → `zeroBounce.verifyEmail` (0.1, second opinion). See [`../references/stage-action-map.md`](../references/stage-action-map.md), Verify email.
+**VERIFY stage, budget rung.** `icypeas.verifyEmail` (0.01, bulk floor) → **kitt (0.05, cheap + diagnostics)** → `waterfall.verifyEmail` (0.1, priority default) → `zeroBounce.verifyEmail` (0.2, second opinion). See [`../references/stage-action-map.md`](../references/stage-action-map.md), Verify email.
 
 ## Recurring use
 

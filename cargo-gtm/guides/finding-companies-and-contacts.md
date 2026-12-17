@@ -11,7 +11,7 @@ Looking for COMPANIES matching ICP criteria (industry, size, geo, …)?
   ├─ Free (0 cred):                          FullEnrich.searchCompanies — industry, headcount, HQ, tech, keywords
   ├─ Lookalikes / cheap at scale (0.01):      aiArk.searchCompanies — lookalikes from ≤5 seed domains
   ├─ LinkedIn-native filters (0.2 cred):      salesNavigator.searchAccounts
-  ├─ Need rich filters / structured query:    peopleDataLabs.queryCompanies (3 cred)
+  ├─ Need rich filters / structured query:    peopleDataLabs.queryCompanies (4 cred)
   ├─ Tech-stack or hiring intent:             theirStack.searchCompanies / searchTechnologies / searchJobs (0.5 cred)
   ├─ Local / SMB / storefront (Maps-style):   serper.searchPlaces (0.05 cred)
   ├─ Specific domain → details:               FullEnrich.lookupCompany (0) or aiArk.enrichCompany (0.01 cred)
@@ -21,7 +21,7 @@ Looking for PEOPLE at companies?
   ├─ Free (0 cred):                          FullEnrich.searchPeople — title, seniority, function, skills, tenure, past company, employer filters
   ├─ Cheap at scale (0.05 cred/record):       aiArk.searchPeople — also education, skills, tenure, past company
   ├─ LinkedIn-native filters (0.2 cred):      salesNavigator.searchLeads
-  ├─ Rich filters / large database:           peopleDataLabs.searchPeople / queryPeople (3 cred)
+  ├─ Rich filters / large database:           peopleDataLabs.searchPeople / queryPeople (4 cred)
   ├─ LinkedIn-anchored:                       linkedin.findProfileUrl + linkedin.enrichProfile (0.25 cred)
   ├─ "Find people I know who can intro":      theSwarm.searchWarmIntrosToCompany / Person (2 cred)
   └─ Visitor de-anon (identifies a COMPANY):  snitcher.searchSessions (0 cred) → salesNavigator.searchLeads there
@@ -47,7 +47,7 @@ When the user asks for "contacts at companies matching X," **always** discover t
 | **salesNavigator** | At-scale lead/account search, LinkedIn-native filters | 0.2 (lead or account) |
 | **FullEnrich** | Free people and company search (`searchPeople`, `searchCompanies`), free single lookups, and `fetchPeople` / `fetchCompanies` extractors into a model | 0 |
 | **aiArk** | Cheapest company search + lookalike seeds; people filters on education / skills / tenure / past company | 0.01 (company) / 0.05 (person) |
-| **peopleDataLabs** | Structured queries (`queryPeople` / `queryCompanies`), heavy filtering, backfill when other sources miss | 3 (flat) |
+| **peopleDataLabs** | Structured queries (`queryPeople` / `queryCompanies`), heavy filtering, backfill when other sources miss | 4 (flat) |
 | **theirStack** | Tech-stack signals, jobs-posted signals, "everyone hiring for role X" | 0.5 |
 | **builtwith** | Tech detection on a domain you already have; `getDomainSummary` is free | 0 / 1 |
 | **icypeas** | Cheapest people/company find when minimal filters work | 0.02 per 100 records |
@@ -73,7 +73,7 @@ cargo-ai orchestration action execute-batch \
 
 `--wait-until-finished` prints the batch object, not rows. Fetch the rows with `cargo-ai orchestration batch download --uuid <batch-uuid>` (a signed CSV URL; a search's result array lands in one `cargo` column). Each account carries `sales_navigator_company_id`, the id Pattern B filters on.
 
-If salesNavigator filters don't cover the criteria you need, fall back to peopleDataLabs. Use `searchCompanies` (3) when criteria fit cargo's `{conjonction, groups, conditions}` filter shape; drop to `queryCompanies` (3) when you need a PDL **SQL** query (array membership, complex OR-of-AND). PDL has no investor field: investor filters go to `theirStack.searchCompanies` (Pattern E).
+If salesNavigator filters don't cover the criteria you need, fall back to peopleDataLabs. Use `searchCompanies` (4) when criteria fit cargo's `{conjonction, groups, conditions}` filter shape; drop to `queryCompanies` (4) when you need a PDL **SQL** query (array membership, complex OR-of-AND). PDL has no investor field: investor filters go to `theirStack.searchCompanies` (Pattern E).
 
 ### Pattern B — Contact discovery at known companies
 

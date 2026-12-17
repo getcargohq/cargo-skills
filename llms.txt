@@ -18,7 +18,7 @@ npm install -g @cargo-ai/cli
 cargo-ai login --email you@company.com   # emailed code, no browser; creates the account on first use
 ```
 
-A new account starts with **100 free credits, valid for its first 30 days, no card**: roughly 500 leads sourced or 25 to 90 verified work emails from the Find email tool. The two-minute quickstart demo spends at most 1.25 of them, so an agent can install, sign the user up, and return a real deliverable in one turn.
+A new account starts with **100 free credits, valid for its first 30 days, no card**: roughly 500 leads sourced or 24 to 83 verified work emails from the Find email tool. The two-minute quickstart demo spends at most 1.25 of them, so an agent can install, sign the user up, and return a real deliverable in one turn.
 
 ## Skills
 
@@ -87,7 +87,7 @@ Per-provider action slugs, config shapes, credit costs, cost traps, and recurrin
 - [brightData](https://github.com/getcargohq/cargo-skills/blob/main/cargo-gtm/provider-playbooks/brightData.md): Six actions, all shaped identically: hand one profile URL, get that account's public profile back.
 - [builtwith](https://github.com/getcargohq/cargo-skills/blob/main/cargo-gtm/provider-playbooks/builtwith.md): A domain's technology stack.
 - [cargoSignals](https://github.com/getcargohq/cargo-skills/blob/main/cargo-gtm/provider-playbooks/cargoSignals.md): Intent signals delivered into a model as they fire — formerly the rodz integration (renamed October 2026; the rodz slug no longer exists).
-- [cleon1](https://github.com/getcargohq/cargo-skills/blob/main/cargo-gtm/provider-playbooks/cleon1.md): Premium phone finder — the most expensive phone rung in the catalog at 15 credits, the last resort after every cheaper rung (prospeo 3 → FullEnrich 6 → waterfall 7 → datagma 8) has missed (../references/stage-action-m…
+- [cleon1](https://github.com/getcargohq/cargo-skills/blob/main/cargo-gtm/provider-playbooks/cleon1.md): Premium phone finder — the most expensive phone rung in the catalog at 15 credits, the last resort after every cheaper rung (prospeo 6 → FullEnrich 7 → waterfall 7 → datagma 12) has missed (../references/stage-action-…
 - [companyEnrich](https://github.com/getcargohq/cargo-skills/blob/main/cargo-gtm/provider-playbooks/companyEnrich.md): Budget company enrichment.
 - [contactOut](https://github.com/getcargohq/cargo-skills/blob/main/cargo-gtm/provider-playbooks/contactOut.md): LinkedIn-URL-anchored contact info — emails and phones from a profile URL, plus a filter-based people/company search.
 - [datagma](https://github.com/getcargohq/cargo-skills/blob/main/cargo-gtm/provider-playbooks/datagma.md): Contact-info finder: one mid-tier email action, two premium phone actions, and two person-enrich actions.
@@ -109,7 +109,7 @@ Per-provider action slugs, config shapes, credit costs, cost traps, and recurrin
 - [leadMagic](https://github.com/getcargohq/cargo-skills/blob/main/cargo-gtm/provider-playbooks/leadMagic.md): Mid-tier email finder whose hits come pre-annotated: findEmail (0.5) returns a status field, full MX diagnostics (provider, security gateway, records), and bonus company firmographics in the same payload.
 - [linkedin](https://github.com/getcargohq/cargo-skills/blob/main/cargo-gtm/provider-playbooks/linkedin.md): LinkedIn page-level enrichment, URL resolution, and activity signals.
 - [linkup](https://github.com/getcargohq/cargo-skills/blob/main/cargo-gtm/provider-playbooks/linkup.md): Natural-language web research with synthesized answers.
-- [mixrank](https://github.com/getcargohq/cargo-skills/blob/main/cargo-gtm/provider-playbooks/mixrank.md): Premium person/company enrichment — two actions, both 4 credits, the most expensive general enrichers in the catalog (above peopleDataLabs at 3, waterfall.enrichContact at 2, waterfall.enrichCompany at 1).
+- [mixrank](https://github.com/getcargohq/cargo-skills/blob/main/cargo-gtm/provider-playbooks/mixrank.md): Premium person/company enrichment — two actions, both 4 credits, the most expensive general enrichers in the catalog alongside peopleDataLabs (also 4; above waterfall.enrichContact at 2, waterfall.enrichCompany at 1).
 - [neverBounce](https://github.com/getcargohq/cargo-skills/blob/main/cargo-gtm/provider-playbooks/neverBounce.md): Dedicated email verification.
 - [oceanio](https://github.com/getcargohq/cargo-skills/blob/main/cargo-gtm/provider-playbooks/oceanio.md): Mid-tier company/people search and enrichment — four actions, all 1 credit.
 - [openAi](https://github.com/getcargohq/cargo-skills/blob/main/cargo-gtm/provider-playbooks/openAi.md): GPT models through a single instruct action — the cheapest bulk-LLM tier in the catalog: gpt-6-luna runs at 0.003 and the nano models at 0.006 credits per 1,000-token package, against 0.05 for anthropic's cheapest tie…
@@ -118,7 +118,7 @@ Per-provider action slugs, config shapes, credit costs, cost traps, and recurrin
 - [perplexity](https://github.com/getcargohq/cargo-skills/blob/main/cargo-gtm/provider-playbooks/perplexity.md): Web-grounded LLM through a single instruct action — every model has live internet access (per the schema: "All models have access to internet").
 - [piloterr](https://github.com/getcargohq/cargo-skills/blob/main/cargo-gtm/provider-playbooks/piloterr.md): Ultra-cheap sourcing surfaces, both priced at 0.01: an action (getG2ProductInfo) that scrapes one G2 product page (reviews, ratings, pricing plans, specs), and an extractor (fetchCompanies, 0.01 per item) that syncs f…
 - [pipecorn](https://github.com/getcargohq/cargo-skills/blob/main/cargo-gtm/provider-playbooks/pipecorn.md): A contact-data waterfall on your own Pipecorn API key — seven actions, none billed in Cargo credits; Pipecorn charges your account by what each call finds.
-- [prospeo](https://github.com/getcargohq/cargo-skills/blob/main/cargo-gtm/provider-playbooks/prospeo.md): Contact-lookup specialist whose standout is the cheapest landline/DID phone finder in the priority stack — findPhone (3) sits ahead of FullEnrich.findPhone (6) and waterfall.findPhone (7), behind the mobile-only aiArk…
+- [prospeo](https://github.com/getcargohq/cargo-skills/blob/main/cargo-gtm/provider-playbooks/prospeo.md): Contact-lookup specialist whose standout is the cheapest landline/DID phone finder in the priority stack — findPhone (6) sits ahead of FullEnrich.findPhone and waterfall.findPhone (7 each), behind the mobile-only aiAr…
 - [proxycurl](https://github.com/getcargohq/cargo-skills/blob/main/cargo-gtm/provider-playbooks/proxycurl.md): Two actions over LinkedIn-derived data: enrich (1 credit fixed) and search (1 credit per item returned).
 - [reverseContact](https://github.com/getcargohq/cargo-skills/blob/main/cargo-gtm/provider-playbooks/reverseContact.md): LinkedIn-anchored reverse lookups.
 - [rocketreach](https://github.com/getcargohq/cargo-skills/blob/main/cargo-gtm/provider-playbooks/rocketreach.md): Single-action person lookup: lookupPerson (1 credit) resolves a person and their company from flexible identifiers — name + employer, LinkedIn URL, email, or a US healthcare NPI number — returning contact channels (em…

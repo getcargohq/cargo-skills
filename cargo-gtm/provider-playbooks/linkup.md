@@ -6,20 +6,20 @@ last-reviewed: 2026-07-09
 
 # linkup (Linkup)
 
-Natural-language web research with synthesized answers. Two actions: `search` (0.5 standard / **2 deep**) returns search results for a question, and `instruct` (flat 1) returns either a **sourced answer** or a **structured object matching a JSON schema you supply**. It sits above `firecrawl.search` (0.05 per result, raw SERP + scrape) and alongside `serper.search` (0.05, Google results): pick linkup when you want an *answer* — especially a schema-shaped one you can write straight into a column — rather than pages to parse. See [`../references/stage-action-map.md`](../references/stage-action-map.md), Web research.
+Natural-language web research with synthesized answers. Two actions, both 0.5 standard / **2 deep**: `search` returns search results for a question, and `instruct` returns either a **sourced answer** or a **structured object matching a JSON schema you supply**. It sits above `firecrawl.search` (0.05 per result, raw SERP + scrape) and alongside `serper.search` (0.05, Google results): pick linkup when you want an *answer* — especially a schema-shaped one you can write straight into a column — rather than pages to parse. See [`../references/stage-action-map.md`](../references/stage-action-map.md), Web research.
 
 ## Credits-based actions
 
 | Action | Cost | Inputs | Use for |
 |---|---|---|---|
 | `search` | 0.5 (`depth: "standard"`) / 2 (`depth: "deep"`) | `q`, `depth` | Web search for a natural-language question; deep = agentic multi-step search. |
-| `instruct` | 1 (flat, either depth) | `q`, `depth`, `outputType` (`sourcedAnswer` \| `structured`), `structuredOutputSchema` (required when structured) | Direct answer with source links, or a custom-schema JSON object. |
+| `instruct` | 0.5 (`depth: "standard"`) / 2 (`depth: "deep"`) | `q`, `depth`, `outputType` (`sourcedAnswer` \| `structured`), `structuredOutputSchema` (required when structured) | Direct answer with source links, or a custom-schema JSON object. |
 
 ## What it's for
 
 - ✅ **Structured per-record research** — `instruct` with `outputType: "structured"` turns "what's this company's pricing model?" into a typed object per row, no parsing step.
 - ✅ **Sourced answers** — `outputType: "sourcedAnswer"` returns the answer plus source links for auditable enrichment.
-- ✅ **Deep questions on a budget** — `instruct` costs a flat 1 even at `depth: "deep"`, *cheaper* than `search` deep (2). If you want a deep answer rather than deep results, `instruct` wins on price.
+- ✅ **Deep answers rather than deep results** — `instruct` bills the same as `search` (0.5 standard / 2 deep), so when you want an answer rather than results to read, `instruct` costs nothing extra.
 - ❌ **Plain SERP lookups** — `firecrawl.search` (0.05 per result) or `serper.search` (0.05 flat) is far cheaper when you just need result URLs to scrape.
 - ❌ **Structured-data lookups a provider already covers** — firmographics, tech stack, emails: the dedicated providers are cheaper and more reliable than web research.
 
@@ -56,13 +56,13 @@ cargo-ai orchestration action execute \
   --wait-until-finished
 ```
 
-Escalate to `depth: "deep"` only when standard came back empty or shallow — deep quadruples `search`'s cost (0.5 → 2).
+Escalate to `depth: "deep"` only when standard came back empty or shallow — deep quadruples the cost of either action (0.5 → 2).
 
 ## Common pitfalls
 
 - **`depth` is required** on both actions — there's no implicit default in the call; pass `"standard"` explicitly and escalate deliberately.
 - **`structuredOutputSchema` is required when `outputType` is `"structured"`** and its root must be an object — a bare string/array schema is rejected.
-- **Deep-by-default burns credits.** Deep `search` is 4× standard. Pilot on standard; and if the question needs deep reasoning, `instruct` (flat 1) is the cheaper deep surface.
+- **Deep-by-default burns credits.** Deep is 4× standard on both `search` and `instruct`. Pilot on standard, and escalate to deep only the rows that came back shallow.
 - **Questions, not keywords.** `q` is a natural-language question; keyword-stuffed queries degrade the synthesized answer.
 
 ## Position in the waterfall
@@ -74,7 +74,7 @@ Escalate to `depth: "deep"` only when standard came back empty or shallow — de
 Research answers are point-in-time — **recur only when the question itself moves**.
 
 - **Scheduled fit:** narrow. A weekly `instruct` re-ask over an account segment works for genuinely time-sensitive questions (pricing changes, launches); for static facts a re-run re-bills the same answer. Cadence defaults: [`../recipes/save-as-play.md`](../recipes/save-as-play.md).
-- **In-play gate:** write the structured output to a dedicated column and run only where it's still empty — or where a refreshed-at timestamp is older than the cadence — since `instruct` bills a flat 1 per row on every re-evaluation.
+- **In-play gate:** write the structured output to a dedicated column and run only where it's still empty — or where a refreshed-at timestamp is older than the cadence — since `instruct` bills 0.5 (standard) or 2 (deep) per row on every re-evaluation.
 - **Keep `depth: "standard"` in recurring nodes** — the deep-by-default trap above compounds on a schedule.
 
 ## Action shape

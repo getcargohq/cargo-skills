@@ -19,7 +19,7 @@ Multi-source enrichment with built-in fallback across multiple underlying provid
 | `enrichContact` | 2 | `linkedin, full_name, first_name, last_name, domain, email, include_extra_fields` | Multi-source contact enrichment. |
 | `detectJobChange` | 3 | `professional_email, personal_email, company_domain, company_linkedin, contact_linkedin` | **Unique action.** Returns `job_change_status` (`moved` / `left` / `no_change` / `unknown`) plus updated info under `person`. |
 | `searchProspects` | 3 per prospect | `domain` (required), `company_name, linkedin, title_filter, location_country, limit, …` | People search at one company; alternative to salesNavigator when LinkedIn-anchored search isn't enough. |
-| `findPhone` | 7 | `linkedin, full_name, first_name, last_name, domain, email, include_extra_fields` | Phone number lookup. Premium pricing — escalate from `prospeo.findPhone` (3) only when needed. |
+| `findPhone` | 7 | `linkedin, full_name, first_name, last_name, domain, email, include_extra_fields` | Phone number lookup. Premium pricing — escalate from `prospeo.findPhone` (6) only when needed. |
 
 ## What it's for
 
@@ -79,7 +79,7 @@ cargo-ai orchestration action execute-batch \
 
 ## Common pitfalls
 
-- **Don't use `findPhone` by default.** The default for a requested phone is the Find phone tool (`phone_waterfall`, 3 to 7). On a cheapest-path request, try `prospeo.findPhone` (3) first; escalate to waterfall only when prospeo misses.
+- **Don't use `findPhone` by default.** The default for a requested phone is the Find phone tool (`phone_waterfall`, 4 to 7). On a cheapest-path request, try `prospeo.findPhone` (6) first; escalate to waterfall only when prospeo misses.
 - **`detectJobChange` requires at least one identifier**. Best coverage: LinkedIn URL + company domain. Email-only inputs often return `unknown`.
 - **`searchProspects` is 3 credits per returned prospect** and needs a company `domain` — comparable to peopleDataLabs but with less rich filtering. Default to salesNavigator.searchLeads (0.2) unless you need waterfall's specific filter combinations.
 

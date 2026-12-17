@@ -50,7 +50,7 @@ Output: `result` (`deliverable`, `undeliverable`, `risky`, `unknown`), `score` (
 
 ## Position in the waterfall
 
-**VERIFY stage, catch-all specialist.** Default: free pre-cull → `waterfall.verifyEmail` (0.1) → **`bounceban.verifyEmail` (0.1)** on the accept-all / unknown residue → `zeroBounce.verifyEmail` (0.1) as an independent second opinion where verdicts conflict. `icypeas.verifyEmail` (0.01) stays the bulk rung.
+**VERIFY stage, catch-all specialist.** Default: free pre-cull → `waterfall.verifyEmail` (0.1) → **`bounceban.verifyEmail` (0.1)** on the accept-all / unknown residue → `zeroBounce.verifyEmail` (0.2) as an independent second opinion where verdicts conflict. `icypeas.verifyEmail` (0.01) stays the bulk rung.
 
 ## Action shape
 

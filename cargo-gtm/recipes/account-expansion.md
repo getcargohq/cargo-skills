@@ -57,7 +57,7 @@ cargo-ai orchestration action execute-batch \
 
 Customize `role.titleKeywords` and `role.functions` to match the expansion motion — different from the original champion persona. If the original buyer was VP Sales, expansion personas might be VP Marketing, Head of Customer Success, Head of Engineering, etc.
 
-For scale (e.g. when expanding to 1,000+ customer accounts at once), swap to `peopleDataLabs.searchPeople` — broader coverage, lower signal-to-noise, and 3 credits per returned record (15× salesNavigator), so cap `limit` per account.
+For scale (e.g. when expanding to 1,000+ customer accounts at once), swap to `peopleDataLabs.searchPeople` — broader coverage, lower signal-to-noise, and 4 credits per returned record (20× salesNavigator), so cap `limit` per account.
 
 ### Step 3 — Pull existing contacts at the same accounts
 
@@ -134,7 +134,7 @@ fi
 jq -s 'add' /tmp/enriched-sample.json /tmp/enriched-rest.json > /tmp/enriched.json
 ```
 
-The native Find email tool is the default ([`../SKILL.md`](../SKILL.md#contact-data-cargos-native-tools-first-mandatory-default)); the address lands in `cargo_email`, already verified. Phones only when the user asks: the Find phone tool (`phone_waterfall`, 3 to 7, `linkedinUrl` in), on this small high-value list.
+The native Find email tool is the default ([`../SKILL.md`](../SKILL.md#contact-data-cargos-native-tools-first-mandatory-default)); the address lands in `cargo_email`, already verified. Phones only when the user asks: the Find phone tool (`phone_waterfall`, 4 to 7, `linkedinUrl` in), on this small high-value list.
 
 ### Step 6 — Tag with expansion signal, hand off to outreach
 
@@ -166,10 +166,10 @@ For 50 top-tier customer accounts, expanded monthly:
 | Step | Per record | 50 accounts (3 candidates each = 150) |
 |---|---|---|
 | `salesNavigator.searchLeads` (`limit: 3`) | 0.2 per returned lead | 30 (150 leads) |
-| Find email tool (`email_waterfall`) | 1.1–4 per hit, little or nothing per miss | 165–600 at most (per net-new) |
-| **Total monthly** | — | **~195 to 630** |
+| Find email tool (`email_waterfall`) | 1.2–4.2 per hit, little or nothing per miss | 180–630 at most (per net-new) |
+| **Total monthly** | — | **~210 to 660** |
 
-Expansion typically runs on smaller targeted lists, so per-record costs (even the Find phone tool at 3 to 7 credits/record, when phones were asked for) stay affordable. The dedup step is free — it's a workspace storage query.
+Expansion typically runs on smaller targeted lists, so per-record costs (even the Find phone tool at 4 to 7 credits/record, when phones were asked for) stay affordable. The dedup step is free — it's a workspace storage query.
 
 ## Action shape
 

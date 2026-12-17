@@ -46,7 +46,7 @@ Costs are credits/record and are the pack's own priority stack. Confirm each aga
 | Find people by education, skills, tenure | `aiArk.searchPeople` | 0.05 |
 | Find companies (default) | `aiArk.searchCompanies` | 0.01 |
 | Find companies, LinkedIn-anchored | `salesNavigator.searchAccounts` | 0.2 |
-| Find companies by funding stage | `peopleDataLabs.queryCompanies` (SQL variant) | 3 |
+| Find companies by funding stage | `peopleDataLabs.queryCompanies` (SQL variant) | 4 |
 | Find companies by investor | `theirStack.searchCompanies` with `fields.company_investors_partial_match_or` (PDL has no investor field) | 0.5 |
 | Find lookalikes from seed domains | `aiArk.searchCompanies` with `lookalikeDomains` (≤5 seeds) | 0.01 |
 
@@ -54,13 +54,13 @@ Costs are credits/record and are the pack's own priority stack. Confirm each aga
 
 | What the Clay column does | Cargo action | Cost |
 |---|---|---|
-| Find work email (an email waterfall column), name + domain **or** LinkedIn URL | Find email tool, `{"kind":"tool","templateSlug":"email_waterfall"}` | 1.1–4 per hit |
+| Find work email (an email waterfall column), name + domain **or** LinkedIn URL | Find email tool, `{"kind":"tool","templateSlug":"email_waterfall"}` | 1.2–4.2 per hit |
 | Find work email from a personal email | Find work email from personal email tool, `work_email_from_personal` | 1–8.25 |
 | Validate / verify email | Verify email tool, `email_validator` | 0.2 |
-| Find phone (a phone waterfall column) | Find phone tool, `phone_waterfall` (`linkedinUrl` in) | 3–7 |
+| Find phone (a phone waterfall column) | Find phone tool, `phone_waterfall` (`linkedinUrl` in) | 4–7 |
 | Enrich person from LinkedIn URL | `aiArk.enrichPerson` | 0.1 |
 | Enrich person from name + company | `waterfall.enrichContact` | 2 |
-| Personal email → LinkedIn (reverse lookup) | Find LinkedIn URL from email tool, `find_linkedin_url_from_personal_email` | 1–3 |
+| Personal email → LinkedIn (reverse lookup) | Find LinkedIn URL from email tool, `find_linkedin_url_from_personal_email` | 1–4 |
 | Work email → LinkedIn (reverse lookup) | `aiArk.reverseLookup`, then `FullEnrich.reverseEmailLookup` on misses | 0.05 / 1 |
 | A Clay column pinned to one named provider (Hunter, Findymail, ...) | that provider's action, e.g. `hunter.findEmail` | per provider |
 

@@ -102,7 +102,7 @@ Every node execution also bills 0.01 credits (see [`../../cargo-billing/SKILL.md
 - **Both enrich actions need a domain, not a company name.** A list carrying only names has to be resolved first, and that is a different job: say so rather than sending names and reporting the misses as bad fits.
 - **Scoring is deterministic and free.** Keep it that way: an LLM asked to "rate fit" produces a number nobody can reproduce or argue with.
 - **Re-scoring after the criteria change costs nothing**, because the enrichment is already stored. Say so, because users assume otherwise and under-ask as a result. Firmographics do not decay fast; a scheduled re-enrich of a scored list re-bills unchanged data.
-- **Richer firmographics exist at a higher tier** if a criterion genuinely needs them (`linkedin.enrichCompany` 0.25, `waterfall.enrichCompany` 1, `peopleDataLabs.enrichCompany` 3; see [`../references/credits-cost-table.md`](../references/credits-cost-table.md)). Reach for one only when a stated criterion cannot be answered from the fields above, never by default.
+- **Richer firmographics exist at a higher tier** if a criterion genuinely needs them (`linkedin.enrichCompany` 0.25, `waterfall.enrichCompany` 1, `peopleDataLabs.enrichCompany` 4; see [`../references/credits-cost-table.md`](../references/credits-cost-table.md)). Reach for one only when a stated criterion cannot be answered from the fields above, never by default.
 - **`companyEnrich` is rate-limited to 300 a minute**, so a five-figure list stretches over the better part of an hour.
 - **Tiers on companies stay on companies.** If the next step is contacts at the tier-A accounts, the people step falls under [`../references/acceptable-use.md`](../references/acceptable-use.md).
 

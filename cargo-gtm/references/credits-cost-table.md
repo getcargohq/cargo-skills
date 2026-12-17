@@ -13,7 +13,7 @@ cargo-ai orchestration action list --kind native
 
 Omit `--limit` so both return the full set, then render one row per action. Each `credits` entry is one of three shapes: `fixed` bills `cost` per call that returns a result; `unit` bills `cost` per `unit` consumed; `package` bills `cost` per block of `unitsCount` `unit`. For `unit` and `package`, `fixedCost` is a base charge that **adds to** the metered rate rather than replacing it — a search billed `0.175` `fixedCost` + `0.025` per item costs `0.2` for one billable item. (`exa.search` and `parallel.search` count only the results past the first 10 as billable items, so up to 10 results cost the `fixedCost` alone.) `package` rounds up: a partial block bills as a full one. **A call that returns no result — a miss — bills 0 credits**, with five exceptions that bill on a miss: `enrichCrm.enrichPerson`, `enrichCrm.enrichCompany`, `enrichCrm.findEmail`, `enrichCrm.getFunding` (1 each), and `companyEnrich.findSimilarCompanies` (1 for an empty result). A *result* is whatever the provider counts as a match, which can be thinner than the field you wanted: Apollo's `enrichPerson` bills for a person with a LinkedIn URL and no email. Name the action before telling a user what a miss costs. Several entries mean the price depends on config, and each entry's `config.jsonSchema` const/enum is what selects it; those go in the per-config section at the end rather than the main table.
 
-Generated: 2026-08-28. Hand-corrected 2026-10-23 against the product source and the live catalog (no generator script ships in this repo): new and changed rows below; the action counts in the first paragraph are from the 2026-10-23 catalog.
+Generated: 2026-08-28. Hand-corrected 2026-10-23 against the product source and the live catalog (no generator script ships in this repo): new and changed rows below; the action counts in the first paragraph are from the 2026-10-23 catalog. Re-priced 2026-12-16: `linkup.instruct`, every `peopleDataLabs` action, the single-provider phone finders, `datagma.enrichPerson`, `contactOut.enrich` and `zeroBounce.verifyEmail`.
 
 | Cost | Provider | Category | Action | Description |
 |---|---|---|---|---|
@@ -23,7 +23,7 @@ Generated: 2026-08-28. Hand-corrected 2026-10-23 against the product source and 
 | 0 / item | `sillage` | sales | `searchLeads` | Search the leads Sillage collected on the monitored accounts of a listen signals model |
 | 0 / item | `snitcher` | enrichment | `searchSessions` | Search and retrieve website visitor sessions with filtering options for date ranges, URLs, and referrers |
 | 0–1 / person | `apolloio` | enrichment | `searchPeople` | Search Apollo's people database by person, company, technology, and hiring filters |
-| 0–3 | `contactOut` | enrichment | `enrich` | Find data from an email. It returns data person / company information as the response |
+| 0–8 | `contactOut` | enrichment | `enrich` | Find data from an email. It returns data person / company information as the response |
 | 0.003–0.5 / 1k token + base | `openAi` | freeform | `instruct` | Instruct prompt |
 | 0 | `FullEnrich` | enrichment | `lookupCompany` | Look up one company by domain or LinkedIn URL or ID |
 | 0 | `FullEnrich` | enrichment | `lookupPerson` | Look up one person by LinkedIn URL or ID, or by full name with a company domain or LinkedIn URL |
@@ -92,7 +92,6 @@ Generated: 2026-08-28. Hand-corrected 2026-10-23 against the product source and 
 | 0.1 | `icypeas` | enrichment | `scanDomain` | A special route in order to completely scan a domain. Scanning a domain allows you to discover all role-based email addr… |
 | 0.1 | `native` | platform | `sendEmail` | Send an email from one of your mailboxes |
 | 0.1 | `waterfall` | enrichment | `verifyEmail` | Verify a person's email |
-| 0.1 | `zeroBounce` | enrichment | `verifyEmail` | Verify a person's email status. |
 | 0.125–60 | `parallel` | enrichment | `createTask` | Execute a web research task using Parallel AI. Supports complex queries that require deep research, analysis, and struct… |
 | 0.125 + 0.025 / item past 10 | `parallel` | enrichment | `search` | Search the web with Parallel AI and return ranked results with relevant excerpts |
 | 0.025 / item past 10 + base | `exa` | enrichment | `search` | Search the web with Exa and return ranked results |
@@ -101,6 +100,7 @@ Generated: 2026-08-28. Hand-corrected 2026-10-23 against the product source and 
 | 0.2 / item | `salesNavigator` | enrichment | `extractLeadSearch` | Retrieve leads from Sales Navigator |
 | 0.2 / item | `salesNavigator` | enrichment | `searchAccounts` | Search and retrieve company accounts from Sales Navigator based on various filters including headcount, location, indust… |
 | 0.2 / item | `salesNavigator` | enrichment | `searchLeads` | Search and retrieve contact profiles from Sales Navigator based on various filters including company, role, location, an… |
+| 0.2 | `zeroBounce` | enrichment | `verifyEmail` | Verify a person's email status. |
 | 0.25 | `companyEnrich` | enrichment | `enrichByDomain` | Retrieve company information by domain name |
 | 0.25 | `companyEnrich` | enrichment | `getWorkforce` | Returns workforce insights including historical headcount by department. Useful for tracking department-level growth and… |
 | 0.25 | `companyEnrich` | enrichment | `lookupPerson` | Looks up a person by email address. Resolves the company from the email domain first, then matches the person by email l… |
@@ -144,6 +144,7 @@ Generated: 2026-08-28. Hand-corrected 2026-10-23 against the product source and 
 | 0.5 / item | `theirStack` | enrichment | `searchJobs` | Search for jobs |
 | 0.5 | `theirStack` | enrichment | `searchTechnologies` | Search for technologies |
 | 0.5–2 | `linkup` | enrichment | `search` | Search for results using Linkup |
+| 0.5–2 | `linkup` | enrichment | `instruct` | Get structured or sourced answers using Linkup |
 | 1 | `apolloio` | enrichment | `enrichOrganization` | Enrich an organization |
 | 1 | `builtwith` | enrichment | `enrichDomain` | Look up the full technology stack and metadata for a domain |
 | 1 / item | `companyEnrich` | enrichment | `findSimilarCompanies` | Find similar companies |
@@ -160,7 +161,6 @@ Generated: 2026-08-28. Hand-corrected 2026-10-23 against the product source and 
 | 1 | `hunter` | enrichment | `enrichPerson` | Enrich a person's information |
 | 1 | `hunter` | enrichment | `searchDomain` | Search for people in a domain |
 | 1 | `hunter` | enrichment | `verifyEmail` | Verify a person's email status |
-| 1 | `linkup` | enrichment | `instruct` | Get structured or sourced answers using Linkup |
 | 1 | `oceanio` | enrichment | `enrichCompany` | Retrieve company data |
 | 1 | `oceanio` | enrichment | `enrichPerson` | Retrieve person data |
 | 1 / item | `oceanio` | enrichment | `searchCompanies` | Search for companies |
@@ -183,28 +183,28 @@ Generated: 2026-08-28. Hand-corrected 2026-10-23 against the product source and 
 | 2 | `theSwarm` | enrichment | `searchWarmIntrosToPerson` | Search for warm introductions to a specific person using their LinkedIn profile. |
 | 2 | `waterfall` | enrichment | `enrichContact` | Retrieve a contact |
 | 3 | `leadMagic` | enrichment | `enrichProfile` | Enrich profile data |
-| 3 | `peopleDataLabs` | enrichment | `enrichCompany` | Retrieve information about a company |
-| 3 | `peopleDataLabs` | enrichment | `enrichPerson` | Retrieve information about a person |
-| 3 / item | `peopleDataLabs` | enrichment | `queryCompanies` | Query companies |
-| 3 / item | `peopleDataLabs` | enrichment | `queryPeople` | Query people |
-| 3 / item | `peopleDataLabs` | enrichment | `searchCompanies` | Search for companies |
-| 3 / item | `peopleDataLabs` | enrichment | `searchPeople` | Search for people |
-| 3 | `prospeo` | enrichment | `findPhone` | Find a person's phone number using linkedin url |
 | 3 | `waterfall` | enrichment | `detectJobChange` | Detect if a contact has changed jobs. Returns `job_change_status` (moved, left, no_change, unknown) and updated person… |
 | 3 / item | `waterfall` | enrichment | `searchProspects` | Search contacts and their companies |
 | 4 | `mixrank` | enrichment | `findCompany` | Retrieve a person or company information |
 | 4 | `mixrank` | enrichment | `findPerson` | Find a person using various identifiers like email, phone, name, or company details |
+| 4 | `peopleDataLabs` | enrichment | `enrichCompany` | Retrieve information about a company |
+| 4 | `peopleDataLabs` | enrichment | `enrichPerson` | Retrieve information about a person |
+| 4 / item | `peopleDataLabs` | enrichment | `queryCompanies` | Query companies |
+| 4 / item | `peopleDataLabs` | enrichment | `queryPeople` | Query people |
+| 4 / item | `peopleDataLabs` | enrichment | `searchCompanies` | Search for companies |
+| 4 / item | `peopleDataLabs` | enrichment | `searchPeople` | Search for people |
 | 4 | `societeInfo` | enrichment | `enrich` | Retrieve information about a contact/company |
 | 4 / item | `societeInfo` | enrichment | `search` | Search for a company or contact |
-| 5 | `findyMail` | enrichment | `findPhone` | Retrieve phone number given a linkedin URL |
-| 5 | `forager` | enrichment | `findPhone` | Find a person's phone number |
-| 6 | `FullEnrich` | enrichment | `findPhone` | Find a person's phone number using their first name, last name, company name, domain name, or LinkedIn URL |
+| 6 | `findyMail` | enrichment | `findPhone` | Retrieve phone number given a linkedin URL |
+| 6 | `forager` | enrichment | `findPhone` | Find a person's phone number |
+| 6 | `prospeo` | enrichment | `findPhone` | Find a person's phone number using linkedin url |
 | 6 | `salesNavigator` | enrichment | `searchLeadsLegacy` | Retrieve leads from Sales Navigator |
-| 7 | `FullEnrich` | enrichment | `findPhoneAndEmail` | Find a person's email and phone number using their first name, last name, company name, domain name, or LinkedIn URL |
+| 7 | `FullEnrich` | enrichment | `findPhone` | Find a person's phone number using their first name, last name, company name, domain name, or LinkedIn URL |
 | 7 | `waterfall` | enrichment | `findPhone` | Retrieve a person's phone number |
-| 8 | `datagma` | enrichment | `enrichPerson` | Enrich a person from their LinkedIn profile URL or professional email |
-| 8 | `datagma` | enrichment | `findPhone` | Retrieve a person's phone number |
-| 8 | `datagma` | enrichment | `findPhoneAndEmail` | Retrieve both phone number and email address for a person |
+| 8 | `FullEnrich` | enrichment | `findPhoneAndEmail` | Find a person's email and phone number using their first name, last name, company name, domain name, or LinkedIn URL |
+| 12 | `datagma` | enrichment | `enrichPerson` | Enrich a person from their LinkedIn profile URL or professional email |
+| 12 | `datagma` | enrichment | `findPhone` | Retrieve a person's phone number |
+| 12 | `datagma` | enrichment | `findPhoneAndEmail` | Retrieve both phone number and email address for a person |
 | 15 | `cleon1` | enrichment | `findPhone` | Find a person's phone number using their first and last name, optionally refined with company information |
 | 15 | `cleon1` | enrichment | `findPhoneFromLinkedin` | Find a person's phone number using their Linkedin URL |
 
@@ -225,8 +225,9 @@ These bill differently depending on how the node is configured, so the range abo
 |---|---|
 | objectType=company | 0 |
 | objectType=contact, includePhone=false, emailType empty | 1 |
-| objectType=contact, includePhone=false, emailType set | 2 |
-| objectType=contact, includePhone=true | 3 |
+| objectType=contact, includePhone=false, emailType set | 4 |
+| objectType=contact, includePhone=true, emailType empty | 4 |
+| objectType=contact, includePhone=true, emailType set | 8 |
 
 ### `openAi.instruct` — varies by `model`, `advancedSettings.withWebSearch`
 
@@ -384,6 +385,13 @@ These bill differently depending on how the node is configured, so the range abo
 | model=sonar-reasoning-pro, searchContextSize=low | 0.5 / 1k token |
 
 ### `linkup.search` — varies by `depth`
+
+| Config | Cost |
+|---|---|
+| depth=standard | 0.5 |
+| depth=deep | 2 |
+
+### `linkup.instruct` — varies by `depth`
 
 | Config | Cost |
 |---|---|

@@ -22,7 +22,7 @@ Default rule: **don't swap to chase 2× cheaper if hit-rate drops 30%**. Misses 
 |---|---|---|---|
 | At-scale lead search | FullEnrich.searchPeople (**0**) **or** salesNavigator.searchLeads (0.2) | icypeas.findPeople (0.02 per 100 records) | When LinkedIn coverage is thin (e.g., privacy-focused industries). |
 | At-scale account search | FullEnrich.searchCompanies (**0**), salesNavigator.searchAccounts (0.2) **or** aiArk.searchCompanies (0.01) | oceanio.searchCompanies (1) | aiArk is 20× cheaper and takes lookalike seeds (≤5 domains), oceanio when the filter is technographic / web-traffic shaped. |
-|   |   | peopleDataLabs.searchCompanies (3) for cargo-filter shape, or queryCompanies (3) for SQL | When salesNavigator's filters miss (funding, complex bool). PDL has no investor field: investor sourcing goes to `theirStack.searchCompanies` (`company_investors_partial_match_or`). |
+|   |   | peopleDataLabs.searchCompanies (4) for cargo-filter shape, or queryCompanies (4) for SQL | When salesNavigator's filters miss (funding, complex bool). PDL has no investor field: investor sourcing goes to `theirStack.searchCompanies` (`company_investors_partial_match_or`). |
 | Tech-intent sourcing | theirStack.searchJobs / searchCompanies (0.5 per returned item) | (no priority alternative — theirStack IS priority) | n/a |
 | SMB / local | (none in priority — priority skips SMB) | serper.searchPlaces (0.05), firecrawl.scrape (0.05 / item) | Always for local/storefront. |
 | Visitor de-anonymization | (none — niche) | snitcher.searchSessions (0) | Always for visitor ID — free credits-tier. |
@@ -36,9 +36,9 @@ Default rule: **don't swap to chase 2× cheaper if hit-rate drops 30%**. Misses 
 |   |   | prospeo.enrichLinkedin (0.5) | Second opinion on a URL-anchored miss. |
 | Person enrichment (name + company) | waterfall.enrichContact (2) | apolloio.enrichPerson (1, **9** with phone reveal, priority) | The niche-coverage rung — promote per-batch when a pilot shows Apollo hits where aiArk/waterfall miss (investor-backed, portfolio niches). |
 |   |   | hunter.enrichPerson (1) | Cheap mid-tier alternative. |
-| Reverse email → person, **personal** email | Find LinkedIn URL from email tool, `find_linkedin_url_from_personal_email` (1–3) | aiArk.reverseLookup (0.05) / FullEnrich.reverseEmailLookup (1) | Exception only (named provider, cheapest path asked for, tool missing). |
+| Reverse email → person, **personal** email | Find LinkedIn URL from email tool, `find_linkedin_url_from_personal_email` (1–4) | aiArk.reverseLookup (0.05) / FullEnrich.reverseEmailLookup (1) | Exception only (named provider, cheapest path asked for, tool missing). |
 | Reverse email → person, **work** email | aiArk.reverseLookup (0.05) | FullEnrich.reverseEmailLookup (1) | No native tool takes a work email; escalate on a miss. |
-| Person backfill (heavyweight) | peopleDataLabs.enrichPerson (3) | (none cheaper for heavyweight) | n/a |
+| Person backfill (heavyweight) | peopleDataLabs.enrichPerson (4) | (none cheaper for heavyweight) | n/a |
 
 ## Company enrichment alternatives
 
@@ -56,7 +56,7 @@ The first move for a plain email, phone or verify job is the workspace's preset 
 
 | Goal | Priority | Alternative | When to swap |
 |---|---|---|---|
-| Find email (name + domain, or LinkedIn URL) | Find email tool, `email_waterfall` (1.1–4) | aiArk.enrichPerson (0.1, LinkedIn URL) | Exception only: the user named AI Ark or asked for the cheapest path. Run finders below on its residue. |
+| Find email (name + domain, or LinkedIn URL) | Find email tool, `email_waterfall` (1.2–4.2) | aiArk.enrichPerson (0.1, LinkedIn URL) | Exception only: the user named AI Ark or asked for the cheapest path. Run finders below on its residue. |
 |   |   | FullEnrich.findEmail (1) | Exception only: named provider, cheapest path, or tool missing. |
 |   |   | hunter.findEmail (0.5) | Cheapest-path ladders, lower hit rate. |
 |   |   | icypeas.findEmail (0.1) | Cheap last-resort for very large lists. |
@@ -71,18 +71,18 @@ The first move for a plain email, phone or verify job is the workspace's preset 
 |---|---|---|---|
 | Verify email (an email you brought in; Find email output is already verified) | Verify email tool, `email_validator` (0.2) | waterfall.verifyEmail (0.1) | Exception only: named provider or cheapest path asked for. |
 |   |   | icypeas.verifyEmail (0.01) | When the user asked for the cheapest path on a very large list. |
-|   |   | zeroBounce.verifyEmail (0.1) | Equivalent cost; different underlying provider. |
+|   |   | zeroBounce.verifyEmail (0.2) | Double the cost; different underlying provider. |
 |   |   | kitt.verifyEmail (0.05) | Cheaper alternative. |
 
 ## Find phone alternatives
 
 | Goal | Priority | Alternative | When to swap |
 |---|---|---|---|
-| Find phone (explicit request only) | Find phone tool, `phone_waterfall` (3–7, LinkedIn URL in) | aiArk.findMobilePhone (0.5) | Exception only: named provider or cheapest path asked for. Mobile-only. |
-|   |   | prospeo.findPhone (3) | Landline/DID; exception only. |
-| Find phone, no LinkedIn URL obtainable | (the tool needs one) | FullEnrich.findPhone (6) | Takes name + domain; the "input missing" exception. |
-|   |   | forager.findPhone (5) | Mid-tier. |
-|   |   | findyMail.findPhone (5) | Mid-tier. |
+| Find phone (explicit request only) | Find phone tool, `phone_waterfall` (4–7, LinkedIn URL in) | aiArk.findMobilePhone (0.5) | Exception only: named provider or cheapest path asked for. Mobile-only. |
+|   |   | prospeo.findPhone (6) | Landline/DID; exception only. |
+| Find phone, no LinkedIn URL obtainable | (the tool needs one) | FullEnrich.findPhone (7) | Takes name + domain; the "input missing" exception. |
+|   |   | forager.findPhone (6) | Mid-tier. |
+|   |   | findyMail.findPhone (6) | Mid-tier. |
 |   |   | cleon1.findPhoneFromLinkedin (15) | Premium; only for high-value leads where standard sources fail. |
 
 ## LinkedIn URL alternatives
@@ -90,7 +90,7 @@ The first move for a plain email, phone or verify job is the workspace's preset 
 | Goal | Priority | Alternative | When to swap |
 |---|---|---|---|
 | Resolve LinkedIn from name+company | linkedin.findProfileUrl (0.25) | (no cheaper credible alternative) | n/a |
-| Resolve LinkedIn from a personal email | Find LinkedIn URL from email tool, `find_linkedin_url_from_personal_email` (1–3) | FullEnrich.reverseEmailLookup (1) | Exception only. |
+| Resolve LinkedIn from a personal email | Find LinkedIn URL from email tool, `find_linkedin_url_from_personal_email` (1–4) | FullEnrich.reverseEmailLookup (1) | Exception only. |
 | Resolve LinkedIn from a work email | aiArk.reverseLookup (0.05) | FullEnrich.reverseEmailLookup (1) | No native tool takes a work email. |
 
 ## When the priority stack genuinely can't serve the goal

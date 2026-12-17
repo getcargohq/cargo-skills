@@ -27,7 +27,7 @@ Wire it with `cargo-ai storage model create … --extractor-slug fetchCompanies`
 - ✅ **Bulk TAM seeding on a budget** — a 10,000-company filtered pull costs 100 credits vs 2,000 with `salesNavigator.searchAccounts` (0.2/record).
 - ✅ **G2 product scrapes at volume** — competitive review sweeps at 0.01/product; includes pricing plans, which `g2.enrichProduct` doesn't list in its description.
 - ❌ **Interactive sourcing inside a play** — `fetchCompanies` is an extractor on a sync schedule; for search-as-a-node, use `salesNavigator` / `oceanio`.
-- ❌ **Filters beyond firmographics** — the property set is LinkedIn-page-shaped (industry, staff, HQ, founded); no funding, tech-stack, or intent filters. That's `theirStack` (0.5) / `peopleDataLabs` (3).
+- ❌ **Filters beyond firmographics** — the property set is LinkedIn-page-shaped (industry, staff, HQ, founded); no funding, tech-stack, or intent filters. That's `theirStack` (0.5) / `peopleDataLabs` (4).
 
 ## Patterns
 
@@ -72,7 +72,7 @@ Configure the model's extractor with the cargo filter shape (note the `conjoncti
 
 ## Position in the waterfall
 
-**SOURCE stage, bulk/scheduled rung.** For recurring TAM refresh: **piloterr extractor (0.01/item)** → `salesNavigator.searchAccounts` (0.2, interactive) → `oceanio.searchCompanies` (1, lookalike/technographic) → `peopleDataLabs` (3, heavyweight filters). See [`../references/stage-action-map.md`](../references/stage-action-map.md).
+**SOURCE stage, bulk/scheduled rung.** For recurring TAM refresh: **piloterr extractor (0.01/item)** → `salesNavigator.searchAccounts` (0.2, interactive) → `oceanio.searchCompanies` (1, lookalike/technographic) → `peopleDataLabs` (4, heavyweight filters). See [`../references/stage-action-map.md`](../references/stage-action-map.md).
 
 ## Recurring use
 

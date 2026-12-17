@@ -7,26 +7,26 @@ How to enrich companies and contacts on Cargo. Covers the native contact tools, 
 Emails, phones and LinkedIn-from-email lookups run on the workspace's preset tools by default, as [`../SKILL.md`](../SKILL.md#contact-data-cargos-native-tools-first-mandatory-default) rules. They are Cargo-maintained waterfalls: several providers in a tuned order, verification built in, and extended as new sources prove out, so their coverage is well above any single provider's. Address each by template slug; the action resolves to the workspace's own copy.
 
 ```bash
-# Work email from name + domain, or from a LinkedIn URL (Find email, 1.1 to 4 per hit)
+# Work email from name + domain, or from a LinkedIn URL (Find email, 1.2 to 4.2 per hit)
 cargo-ai orchestration action execute-batch \
   --action '{"kind":"tool","templateSlug":"email_waterfall"}' \
   --records '[{"firstName":"Jane","lastName":"Doe","companyDomain":"acme.com"},{"linkedinUrl":"https://www.linkedin.com/in/janedoe"}]' \
   --limit 20 --wait-until-finished
 
-# LinkedIn profile from a personal email (Find LinkedIn URL from email, 1 to 3)
+# LinkedIn profile from a personal email (Find LinkedIn URL from email, 1 to 4)
 cargo-ai orchestration action execute-batch \
   --action '{"kind":"tool","templateSlug":"find_linkedin_url_from_personal_email"}' \
   --records '[{"email":"jane.doe@gmail.com","firstName":"Jane","lastName":"Doe"}]' \
   --limit 20 --wait-until-finished
 
-# Phone, only when the user asked for phones (Find phone, 3 to 7; needs a LinkedIn URL)
+# Phone, only when the user asked for phones (Find phone, 4 to 7; needs a LinkedIn URL)
 cargo-ai orchestration action execute-batch \
   --action '{"kind":"tool","templateSlug":"phone_waterfall"}' \
   --records '[{"linkedinUrl":"https://www.linkedin.com/in/janedoe"}]' \
   --limit 20 --wait-until-finished
 ```
 
-Fetch rows with `cargo-ai orchestration batch download --uuid <batch-uuid>`: the outputs land as `cargo_email`, `cargo_linkedin_url`, `cargo_phone`, empty where nothing was found. The other presets follow the same shape: `work_email_from_personal` (`email` in, `workEmail` and `linkedinUrl` out, 1 to 8.25), `work_email_from_linkedin` (`linkedinUrl` in, `email` out, 0.5 to 3) and `email_validator` (Verify email: `email` in, `status` and `is_safe` out, 0.2).
+Fetch rows with `cargo-ai orchestration batch download --uuid <batch-uuid>`: the outputs land as `cargo_email`, `cargo_linkedin_url`, `cargo_phone`, empty where nothing was found. The other presets follow the same shape: `work_email_from_personal` (`email` in, `workEmail` and `linkedinUrl` out, 1 to 8.25), `work_email_from_linkedin` (`linkedinUrl` in, `email` out, 0.5 to 4) and `email_validator` (Verify email: `email` in, `status` and `is_safe` out, 0.2).
 
 Inputs are camelCase and a misspelled one (`linkedin_url`, `first_name`) is refused or dropped, so copy the names above. Find email returns only addresses that passed zeroBounce as valid (catch-alls excluded unless `returns_catchalls: true`), so its output needs no second verification. Phone needs a LinkedIn URL: resolve it first ([`../recipes/linkedin-url-lookup.md`](../recipes/linkedin-url-lookup.md)).
 
@@ -43,16 +43,16 @@ Firmographics on a known company (industry, size, geo, revenue, …)?
   ├─ aiArk.enrichCompany (0.01) — domain or LinkedIn URL, cheapest in catalog
   ├─ Thin result: companyEnrich.enrichByDomain (0.25) — fuller field set
   ├─ Fallback: waterfall.enrichCompany (1) / apolloio.enrichOrganization (1)
-  └─ Heavy backfill: peopleDataLabs.enrichCompany (3)
+  └─ Heavy backfill: peopleDataLabs.enrichCompany (4)
 
 Contact details on a known person (title, location, social, …)?
   ├─ LinkedIn URL in hand: aiArk.enrichPerson (0.1) — full profile (its email is not the email of record)
   ├─ No URL: waterfall.enrichContact (2) — keys on email or name + domain
   ├─ Niche coverage (investor-backed, portfolio): apolloio.enrichPerson (1)
-  └─ Heavy backfill: peopleDataLabs.enrichPerson (3)
+  └─ Heavy backfill: peopleDataLabs.enrichPerson (4)
 
 Find an email (name + domain, or a LinkedIn URL)?
-  ├─ Find email tool, templateSlug email_waterfall (1.1–4)   ← default, always
+  ├─ Find email tool, templateSlug email_waterfall (1.2–4.2)   ← default, always
   └─ Exception only (user named a provider / asked for cheapest / tool missing):
        aiArk.enrichPerson (0.1, LinkedIn URL) → FullEnrich.findEmail (1)
        → hunter.findEmail (0.5) / icypeas.findEmail (0.1) on the residue
@@ -66,13 +66,13 @@ Verify an email you brought in (Find email output is already verified)?
      when the user asked for the cheapest path
 
 Find a phone number (explicit request only)?
-  ├─ Find phone tool, templateSlug phone_waterfall (3–7, LinkedIn URL in)   ← default
-  └─ Exception only: aiArk.findMobilePhone (0.5, mobile) → prospeo.findPhone (3)
-       → FullEnrich.findPhone (6); FullEnrich.findPhone also takes name + domain
+  ├─ Find phone tool, templateSlug phone_waterfall (4–7, LinkedIn URL in)   ← default
+  └─ Exception only: aiArk.findMobilePhone (0.5, mobile) → prospeo.findPhone (6)
+       → FullEnrich.findPhone (7); FullEnrich.findPhone also takes name + domain
        for rows with no LinkedIn URL
 
 Resolve a LinkedIn URL from a personal email?
-  ├─ Find LinkedIn URL from email tool, find_linkedin_url_from_personal_email (1–3)   ← default
+  ├─ Find LinkedIn URL from email tool, find_linkedin_url_from_personal_email (1–4)   ← default
   └─ Exception only: aiArk.reverseLookup (0.05) / FullEnrich.reverseEmailLookup (1)
 
 Resolve a LinkedIn URL from name + company?
@@ -113,7 +113,7 @@ cargo-ai orchestration action execute-batch \
   --records '<rows from step 1 where firmographics empty>' \
   --wait-until-finished > /tmp/step2.json
 
-# Step 3 — last-resort backfill with peopleDataLabs (3 credits flat)
+# Step 3 — last-resort backfill with peopleDataLabs (4 credits flat)
 cargo-ai orchestration action execute-batch \
   --action '{"kind":"connector","integrationSlug":"peopleDataLabs","actionSlug":"enrichCompany"}' \
   --records '<rows still empty after step 2>' \

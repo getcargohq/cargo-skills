@@ -24,7 +24,7 @@ For sourcing-only / TAM list builds, see [`build-tam.md`](build-tam.md). For inv
 4. SIGNAL    → enrichCrm.getFunding                                   (1/record)
                + theirStack.searchJobs                                (0.5/job returned)
 5. CONTACT   → Find email tool {"kind":"tool","templateSlug":"email_waterfall"}
-               on every row: linkedinUrl, or firstName + lastName + companyDomain (1.1–4/hit)
+               on every row: linkedinUrl, or firstName + lastName + companyDomain (1.2–4.2/hit)
 6. VERIFY    → none for Find email's output (verified before it returns);
                Verify email tool (email_validator) only for emails brought in (0.2/record)
 7. WRITEBACK → segment write / CRM upsert / CSV export                (free)
@@ -130,7 +130,7 @@ jq '[.[] | {first_name, last_name, company_name, linkedinUrl,
   /tmp/p1-emails.json
 ```
 
-**Credit budget**: ~10 leads × (0.2 + 0 + 0.01 + 1.1 to 4) = ~14 to 43 credits. Find email bills 1.1 when its first provider settles the address and more when it has to walk further; a row nobody covers costs close to nothing. Quote the sample's receipt, not this range.
+**Credit budget**: ~10 leads × (0.2 + 0 + 0.01 + 1.2 to 4.2) = ~14 to 44 credits. Find email bills 1.2 when its first provider settles the address and more when it has to walk further; a row nobody covers costs close to nothing. Quote the sample's receipt, not this range.
 
 **Exception, the user asked for the cheapest path:** run `aiArk.enrichPerson` (0.1) on the LinkedIn URLs first, then Find email or `FullEnrich.findEmail` (1) only on the rows it left without an email, then verify the single-provider emails with the Verify email tool. Say that this trades coverage for credits.
 
@@ -259,8 +259,8 @@ If a Contacts model exists, upsert via `cargo-ai storage` patterns — see [`../
 - dedupe against the Companies model: 0
 - aiArk.enrichCompany × 95: ~1
 - salesNavigator.searchLeads × 95: ~57 (≈ 0.2 × 3 × 95)
-- Find email tool × 200: ~220 to 800 (1.1 per address the first provider settles, up to 4 when it walks further, little or nothing per miss)
-- **Total: ~330 to 910 credits for 200 prospects with verified emails.** The sample's receipt sets the real figure; quote that, not this range.
+- Find email tool × 200: ~240 to 840 (1.2 per address the first provider settles, up to 4.2 when it walks further, little or nothing per miss)
+- **Total: ~350 to 950 credits for 200 prospects with verified emails.** The sample's receipt sets the real figure; quote that, not this range.
 
 ---
 
@@ -319,9 +319,9 @@ jq -s 'add' /tmp/p3-sample.json /tmp/p3-rest.json > /tmp/p3-found.json
 jq '[.[] | select((.cargo_email // "") == "")] | length' /tmp/p3-found.json
 ```
 
-**Credit budget** (200 contacts missing email): Find email × 200, 1.1 to 4 per address found and little or nothing per miss, so roughly 200 to 700 credits depending on how far the waterfall walks. Run 20 first and quote that receipt. No verify step: every returned address already passed zeroBounce.
+**Credit budget** (200 contacts missing email): Find email × 200, 1.2 to 4.2 per address found and little or nothing per miss, so roughly 220 to 750 credits depending on how far the waterfall walks. Run 20 first and quote that receipt. No verify step: every returned address already passed zeroBounce.
 
-**Exception, the user asked for the cheapest path or named providers:** run `aiArk.enrichPerson` (0.1) on rows with a LinkedIn URL, `FullEnrich.findEmail` (1) on the residue, `peopleDataLabs.enrichPerson` (3) last, then verify every single-provider address with the Verify email tool (`email_validator`, 0.2; read `cargo_status` and `cargo_is_safe`). Say which exception you are acting on.
+**Exception, the user asked for the cheapest path or named providers:** run `aiArk.enrichPerson` (0.1) on rows with a LinkedIn URL, `FullEnrich.findEmail` (1) on the residue, `peopleDataLabs.enrichPerson` (4) last, then verify every single-provider address with the Verify email tool (`email_validator`, 0.2; read `cargo_status` and `cargo_is_safe`). Say which exception you are acting on.
 
 ---
 
