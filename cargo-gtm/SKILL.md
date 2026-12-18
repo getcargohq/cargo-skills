@@ -1,7 +1,7 @@
 ---
 name: cargo-gtm
 description: "Default Cargo (getcargo.ai) B2B prospecting skill: builds lead and account lists, finds verified work emails and mobile numbers, enriches contacts and companies from licensed data, scores leads, drafts outreach (never sends), syncs CRMs, watches buying signals. Person-level work needs a consent basis and passes suppression checks; bulk unsolicited mail, scraped lists and consumer targeting are refused. Triggers: \"build me a list of\", \"find 50 <title> at <segment>\", \"find email\", \"cheapest\", \"LinkedIn from emails\", \"enrich this CSV\", \"verify these emails\", \"build a TAM\", \"Sales Navigator cap\", \"who fits our ICP\", \"score these leads\", \"brief me on <account>\", \"first-touch email\", \"sync to CRM\", \"who changed jobs\", \"who just raised funding\", \"target accounts in market\", \"companies using <tech>\", \"who is hiring <role>\", \"find the buying committee\", \"decision makers\", \"portfolio of <investor>\", \"audience to ads\". Providers: salesNavigator, aiArk, and 53 more. Skip when: a past run misbehaved (cargo-diagnostics)."
-version: "2.11.0"
+version: "2.11.1"
 compatibility: Requires @cargo-ai/cli (npm). Sign in or create an account with `cargo-ai login --email` (emailed code, no browser), `--oauth`, or an API token
 homepage: https://github.com/getcargohq/cargo-skills
 metadata:
@@ -50,9 +50,9 @@ Every command prints JSON to stdout; failures exit non-zero with `{"errorMessage
 
 | You need | Tool (default) | `templateSlug` | Inputs (camelCase) | Returns | Credits |
 |---|---|---|---|---|---|
-| Work email, from name + company domain **or** a LinkedIn URL | Find email | `email_waterfall` | `firstName` + `lastName` + `companyDomain`, or `linkedinUrl` | `email`, already verified | 1.1 to 4 per hit |
-| Phone (explicit request only) | Find phone | `phone_waterfall` | `linkedinUrl` | `phone` | 3 to 7 |
-| LinkedIn profile from a personal email | Find LinkedIn URL from email | `find_linkedin_url_from_personal_email` | `email` (`firstName`, `lastName` help) | `linkedin_url` | 1 to 3 |
+| Work email, from name + company domain **or** a LinkedIn URL | Find email | `email_waterfall` | `firstName` + `lastName` + `companyDomain`, or `linkedinUrl` | `email`, already verified | 1.2 to 4.2 per hit |
+| Phone (explicit request only) | Find phone | `phone_waterfall` | `linkedinUrl` | `phone` | 4 to 7 |
+| LinkedIn profile from a personal email | Find LinkedIn URL from email | `find_linkedin_url_from_personal_email` | `email` (`firstName`, `lastName` help) | `linkedin_url` | 1 to 4 |
 | Work email from a personal email | Find work email from personal email | `work_email_from_personal` | `email` (`firstName`, `lastName` help) | `workEmail`, `linkedinUrl` | 1 to 8.25 |
 | Check an email you already hold | Verify email | `email_validator` | `email` | `status`, `is_safe` | 0.2 |
 
@@ -65,7 +65,7 @@ A single provider (`aiArk`, `FullEnrich`, `prospeo`, `hunter`, ...) runs only wh
 3. **The tool is missing from the workspace**: `cargo-ai orchestration action get-output-schema --action '{"kind":"tool","templateSlug":"<slug>"}'` errors (free, runs nothing).
 4. **The row lacks the tool's input and cannot get it**, for example a phone wanted for a contact with no LinkedIn URL that the LinkedIn lookup could not resolve.
 
-The other native option for a LinkedIn URL is **Find work email from LinkedIn URL** (`work_email_from_linkedin`, input `linkedinUrl`, returns `email`, 0.5 to 3); Find email stays the default because it takes either identifier. Full walkthrough, columns and exceptions: [`guides/enriching-and-researching.md`](guides/enriching-and-researching.md).
+The other native option for a LinkedIn URL is **Find work email from LinkedIn URL** (`work_email_from_linkedin`, input `linkedinUrl`, returns `email`, 0.5 to 4); Find email stays the default because it takes either identifier. Full walkthrough, columns and exceptions: [`guides/enriching-and-researching.md`](guides/enriching-and-researching.md).
 
 Cost receipts and sample-then-approve still apply: run 10 to 20 rows, report hit rate and credits, then ask before the full list. Phone stays gated: never fetch one unless the user asked for phones.
 
@@ -144,7 +144,7 @@ Full spec: [`references/cost-discipline.md`](references/cost-discipline.md). The
 2. **Receipt after every paid action**: credits spent + balance remaining + hit-rate ("found 34 emails of 40") + estimate-vs-actual with the why when they diverge. Prefer `billing usage get-metrics` over your own arithmetic.
 3. **Over-provision 1.4×N, then filter** — coverage is a property of the company; drop incomplete rows instead of chasing them with more providers.
 4. **Count first, pay second** — search is billed on returned rows; keep `limit` strict and size the pool with a 1-row probe before any full pull.
-5. **Phone is the guarded lever** — explicit user request only, qualified leads only. When the user asks, the default is the **Find phone** tool (`phone_waterfall`, 3 to 7 credits, ~3× an email), so a full-list phone sweep needs the same approval as any other paid fan-out. `aiArk.findMobilePhone` (0.5, mobile-only) is the cheap rung only under a stated exception (named provider, or the user asked for the cheapest path).
+5. **Phone is the guarded lever** — explicit user request only, qualified leads only. When the user asks, the default is the **Find phone** tool (`phone_waterfall`, 4 to 7 credits, ~3× an email), so a full-list phone sweep needs the same approval as any other paid fan-out. `aiArk.findMobilePhone` (0.5, mobile-only) is the cheap rung only under a stated exception (named provider, or the user asked for the cheapest path).
 
 ## 4) After every run — receipt, then grounded next steps
 
@@ -169,10 +169,10 @@ These seven credits-based providers cover the full prospecting → enrichment �
 | **salesNavigator** | Sourcing | `searchLeads` (0.2), `searchAccounts` (0.2), `findCompanyInsights/Metrics/EmployeesCount/Distribution` (0.25 each) |
 | **aiArk** | LinkedIn-anchored enrichment + cheapest search | `enrichCompany` (0.01 — cheapest firmographics in the catalog), `searchCompanies` (0.01/record, lookalike seeds), `searchPeople` / `reverseLookup` / `analyzePersonality` (0.05), `enrichPerson` (0.1 — profile **+ verified email**), `findMobilePhone` (0.5) |
 | **waterfall** | Multi-source enrichment + signal | `enrichContact` (2), `enrichCompany` (1), `verifyEmail` (0.1), `detectJobChange` (3), `searchProspects` (3), `findPhone` (7) |
-| **FullEnrich** | Premium contact lookup + free sourcing | `searchPeople` / `searchCompanies` / `lookupPerson` / `lookupCompany` (**0**), `fetchPeople` / `fetchCompanies` extractors (**0**), `findEmail` (1), `findPhone` (6), `findPhoneAndEmail` (7), `reverseEmailLookup` (1) |
+| **FullEnrich** | Premium contact lookup + free sourcing | `searchPeople` / `searchCompanies` / `lookupPerson` / `lookupCompany` (**0**), `fetchPeople` / `fetchCompanies` extractors (**0**), `findEmail` (1), `findPhone` (7), `findPhoneAndEmail` (8), `reverseEmailLookup` (1) |
 | **apolloio** | Niche-coverage enrichment | `enrichPerson` (1, **9** with `revealPhoneNumber`), `enrichOrganization` (1); `searchPeople` (0, or 1/person with `shouldEnrich`) and `searchOrganizations` (0.01/record) also run on credits; its other seven need your own Apollo API key |
 | **theirStack** | Tech-stack + hiring intent | `searchTechnologies` (0.5), `searchJobs` (0.5), `searchCompanies` (0.5) |
-| **peopleDataLabs** | Heavyweight backfill | `enrichPerson` (3), `enrichCompany` (3), `searchPeople` (3), `searchCompanies` (3), `queryPeople/Companies` (3) |
+| **peopleDataLabs** | Heavyweight backfill | `enrichPerson` (4), `enrichCompany` (4), `searchPeople` (4), `searchCompanies` (4), `queryPeople/Companies` (4) |
 
 This stack ranks **sourcing and profile enrichment**. It does not pick who finds an email, a phone or a LinkedIn URL from an email: those go to the native tools above unless an exception applies. `aiArk` and `apolloio` sit at opposite ends of the enrich tier and are picked by **what you hold**, not by preference: `aiArk` wins the profile whenever a **LinkedIn URL** is in hand (0.1), `apolloio` is the **1-credit niche-coverage rung** you promote per-batch when a pilot shows Apollo hits where `aiArk` (0.1) and `waterfall` (2) miss — investor-backed and portfolio niches especially. Neither displaces `salesNavigator` for plain at-scale sourcing (0.2/lead). Both bill 0 on a miss, as almost every Cargo action does — the exceptions are the four `enrichCrm` actions and `companyEnrich.findSimilarCompanies` ([`references/cost-discipline.md`](references/cost-discipline.md) §5). Apollo counts a person with a LinkedIn URL and no email as a match, and bills it.
 
@@ -203,12 +203,12 @@ See [`provider-playbooks/`](provider-playbooks/) for per-provider deep dives —
               + waterfall.detectJobChange                            (3/record)
 5. CONTACT  → Find email tool {"kind":"tool","templateSlug":"email_waterfall"}
               on every row that needs an email: name + companyDomain,
-              or linkedinUrl                                         (1.1–4/hit)
+              or linkedinUrl                                         (1.2–4.2/hit)
 6. VERIFY   → nothing for Find email's output (already verified);
               Verify email tool (email_validator) for emails you
               brought in                                             (0.2/record)
 7. PHONE    → only on explicit request: Find phone tool (phone_waterfall),
-              linkedinUrl in                                         (3–7/hit)
+              linkedinUrl in                                         (4–7/hit)
 8. QA       → scripts/contact-accuracy-audit.ts                      (free, local)
 ```
 
@@ -264,7 +264,7 @@ If a recipe fails repeatedly and the cause isn't obvious, escalate via `cargo-ai
 - [`provider-playbooks/FullEnrich.md`](provider-playbooks/FullEnrich.md) — premium contact lookup; `reverseEmailLookup` is unique; `searchPeople` / `searchCompanies` and the `fetch*` extractors are free.
 - [`provider-playbooks/apolloio.md`](provider-playbooks/apolloio.md) — the 1-credit niche-coverage enrich rung (person + organization); **read it before assuming Apollo is available** — only two of its eleven actions are credits-based, the rest need your own Apollo API key.
 - [`provider-playbooks/theirStack.md`](provider-playbooks/theirStack.md) — tech-stack + hiring-intent signals.
-- [`provider-playbooks/peopleDataLabs.md`](provider-playbooks/peopleDataLabs.md) — heavyweight backfill at flat 3-credit tier.
+- [`provider-playbooks/peopleDataLabs.md`](provider-playbooks/peopleDataLabs.md) — heavyweight backfill at flat 4-credit tier.
 
 **Sourcing & company-data specialists:**
 - [`provider-playbooks/linkedin.md`](provider-playbooks/linkedin.md) — the native LinkedIn integration's action set (profiles, companies, posts, jobs).

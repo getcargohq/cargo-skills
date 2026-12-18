@@ -4,7 +4,7 @@
 
 **Trigger phrases**: "Find the LinkedIn for John Smith at Acme.", "Get LinkedIn URLs for all the contacts in this list.", "Find LinkedIn profiles from these personal emails."
 
-**Holding an email instead of a name + company?** The default is Cargo's native **Find LinkedIn URL from email** tool, a maintained waterfall built for exactly this ([`../SKILL.md`](../SKILL.md#contact-data-cargos-native-tools-first-mandatory-default)). It takes a personal email (gmail and the like) and returns `linkedin_url`; first and last name improve the match. 1 to 3 credits per hit. A miss can still bill a little: one of its rungs, `enrichCrm`, charges on a miss.
+**Holding an email instead of a name + company?** The default is Cargo's native **Find LinkedIn URL from email** tool, a maintained waterfall built for exactly this ([`../SKILL.md`](../SKILL.md#contact-data-cargos-native-tools-first-mandatory-default)). It takes a personal email (gmail and the like) and returns `linkedin_url`; first and last name improve the match. 1 to 4 credits per hit. A miss can still bill a little: one of its rungs, `enrichCrm`, charges on a miss.
 
 Sample 20 rows first, with the emails (and names, when you have them) in `/tmp/email-records.json`:
 
@@ -133,9 +133,9 @@ Only the rows that passed the validation gate get written back. Mark unresolved 
 |---|---|
 | `linkedin.findProfileUrl` | 0.25 |
 | `linkedin.enrichProfile` (validation) | 0.25 |
-| Email fallback (~30% of cases): Find LinkedIn URL from email tool for personal emails (1 to 3, + 0.25 validation), `FullEnrich.reverseEmailLookup` for work emails (1) | ~0.3 to 1 |
-| **Effective: ~0.9 to 1.5 cred per resolved contact** on the name + company path (with ~80% resolution rate) |
-| Personal-email path: Find LinkedIn URL from email tool (1 to 3 per hit) + `linkedin.enrichProfile` validation (0.25) | **~1.25 to 3.25 per resolved contact** |
+| Email fallback (~30% of cases): Find LinkedIn URL from email tool for personal emails (1 to 4, + 0.25 validation), `FullEnrich.reverseEmailLookup` for work emails (1) | ~0.3 to 1.3 |
+| **Effective: ~0.9 to 1.8 cred per resolved contact** on the name + company path (with ~80% resolution rate) |
+| Personal-email path: Find LinkedIn URL from email tool (1 to 4 per hit) + `linkedin.enrichProfile` validation (0.25) | **~1.25 to 4.25 per resolved contact** |
 
 ## Common pitfalls
 

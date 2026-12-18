@@ -1,7 +1,7 @@
 ---
 name: cargo
 description: "Entry point for Cargo (getcargo.ai), go-to-market infrastructure for AI agents. With Cargo an agent builds B2B lead lists, finds and verifies work emails, enriches companies and contacts, qualifies leads, syncs the CRM and watches buying signals, then runs any of it on a schedule. New accounts get 100 free credits, no card. Routes each job to the right Cargo skill and holds the rules that apply across all of them (project vs one-off CLI, run vs batch, async polling, silent-failure gotchas). Triggers: \"set up Cargo\", \"what can Cargo do\", \"what is Cargo\", \"which Cargo skill\", \"bootstrap my workspace\", \"I have a Cargo account\", \"cargo-ai …\", any `cargo-ai` command whose domain is unclear, or a task spanning two Cargo domains. Skip when: the task obviously belongs to one skill; load that skill directly."
-version: "1.40.2"
+version: "1.40.3"
 compatibility: Requires @cargo-ai/cli (npm). Sign in or create an account with `cargo-ai login --email` (emailed code, no browser), `--oauth`, or an API token
 homepage: https://github.com/getcargohq/cargo-skills
 metadata:
@@ -175,9 +175,9 @@ If `gh` is missing or unauthenticated, don't fix it and don't offer a workaround
 
 | Need | Tool | `templateSlug` | Credits |
 |---|---|---|---|
-| Work email from name + company domain, or from a LinkedIn URL | Find email | `email_waterfall` | 1.1–4 per hit |
-| Phone (only when the user asked for phones) | Find phone | `phone_waterfall` | 3–7 |
-| LinkedIn profile from a personal email | Find LinkedIn URL from email | `find_linkedin_url_from_personal_email` | 1–3 |
+| Work email from name + company domain, or from a LinkedIn URL | Find email | `email_waterfall` | 1.2–4.2 per hit |
+| Phone (only when the user asked for phones) | Find phone | `phone_waterfall` | 4–7 |
+| LinkedIn profile from a personal email | Find LinkedIn URL from email | `find_linkedin_url_from_personal_email` | 1–4 |
 | Work email from a personal email | Find work email from personal email | `work_email_from_personal` | 1–8.25 |
 | Verify an email you already hold | Verify email | `email_validator` | 0.2 |
 

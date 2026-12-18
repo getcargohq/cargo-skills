@@ -21,7 +21,7 @@ Mid-tier email finder. Its `findEmail` (0.5) is **rung 2 of the find-email water
 
 ## What it's for
 
-- ✅ **Escalation on FullEnrich misses** — the canonical find-email chain is FullEnrich (1) → hunter (0.5) → peopleDataLabs (3) → icypeas (0.1); hunter's independent index is the whole point of running it second.
+- ✅ **Escalation on FullEnrich misses** — the canonical find-email chain is FullEnrich (1) → hunter (0.5) → peopleDataLabs (4) → icypeas (0.1); hunter's independent index is the whole point of running it second.
 - ✅ **Budget-constrained lead finder** — half FullEnrich's price when the user accepts a lower hit rate.
 - ✅ **Small per-domain people lists** — `searchDomain` filters by seniority and department when you need a handful of contacts at one known company.
 

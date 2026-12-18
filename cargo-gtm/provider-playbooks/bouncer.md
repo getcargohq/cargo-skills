@@ -23,7 +23,7 @@ The connector also accepts your own Bouncer API key (`apiKey`) — same action, 
 - ✅ **Existing Bouncer subscription** — the user already pays Bouncer; create an own-key connector and the 0.3-credit price stops mattering.
 - ✅ **Deliberate extra opinion on high-value contacts** — a different underlying provider when `waterfall.verifyEmail` and `zeroBounce.verifyEmail` disagree and the contact is worth a third check.
 - ❌ **Default verify step** — `waterfall.verifyEmail` (0.1) is the single-provider default (see [`../references/alternatives.md`](../references/alternatives.md), Verify email alternatives).
-- ❌ **Second opinion by default** — `zeroBounce.verifyEmail` (0.1) gives an independent verdict at a third of the price.
+- ❌ **Second opinion by default** — `zeroBounce.verifyEmail` (0.2) gives an independent verdict at two-thirds of the price.
 - ❌ **Bulk verification** — `icypeas.verifyEmail` (0.01) is 30× cheaper on large lists.
 
 ## Patterns
@@ -52,7 +52,7 @@ Output fields: `email`, `status` (Bouncer's verdict), `reason`, `score`, `provid
 
 ## Position in the waterfall
 
-**VERIFY stage, premium rung — outside the default chain.** Default: free pre-cull → `waterfall.verifyEmail` (0.1) → `zeroBounce.verifyEmail` (0.1) second opinion → `icypeas.verifyEmail` (0.01) for bulk. `bouncer.verifyEmail` (0.3) enters only via own key or a deliberate third opinion.
+**VERIFY stage, premium rung — outside the default chain.** Default: free pre-cull → `waterfall.verifyEmail` (0.1) → `zeroBounce.verifyEmail` (0.2) second opinion → `icypeas.verifyEmail` (0.01) for bulk. `bouncer.verifyEmail` (0.3) enters only via own key or a deliberate third opinion.
 
 ## Action shape
 

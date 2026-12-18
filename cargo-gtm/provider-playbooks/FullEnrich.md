@@ -15,8 +15,8 @@ Premium contact-detail provider, and now a **free** sourcing source. Four paid a
 | Action | Cost | Inputs | Use for |
 |---|---|---|---|
 | `findEmail` | 1 | `firstName, lastName, domainName, companyName, linkedinUrl` | Best single-provider email finder; first rung when an exception takes email off the Find email tool. |
-| `findPhone` | 6 | `firstName, lastName, domainName, companyName, linkedinUrl` | Premium phone lookup. Escalate from `prospeo.findPhone` (3). |
-| `findPhoneAndEmail` | 7 | `firstName, lastName, domainName, companyName, linkedinUrl` | Combined call when both are needed and you'd otherwise pay 1+6=7 anyway. **No discount over running both separately.** |
+| `findPhone` | 7 | `firstName, lastName, domainName, companyName, linkedinUrl` | Premium phone lookup. Escalate from `prospeo.findPhone` (6). |
+| `findPhoneAndEmail` | 8 | `firstName, lastName, domainName, companyName, linkedinUrl` | Combined call when both are needed and you'd otherwise pay 1+7=8 anyway. **No discount over running both separately.** |
 | `reverseEmailLookup` | 1 | `email` | Email → LinkedIn URL + company info. Exception only: the default is the Find LinkedIn URL from email tool. |
 | `searchPeople` | 0 | person filters (`peopleInfo`, `personLocation`, `jobRole`, `skills`, `education`, `languages`, `tenure`, `pastCompany`) + current-company filters (`companyInfo`, `industry`, `companyType`, `headquarters`, `specialties`, `technologies`, `headcount`, `foundedYear`) + `limit` (default 10, max 2,000) | **Free people search.** Title, seniority, function, location, skills, tenure, past company, and the company they work at. |
 | `searchCompanies` | 0 | company filters (as above) + `keywords` + `limit` (default 10, max 2,000) | **Free company search.** Industry, headcount, HQ, technologies, specialties, founded year, description keywords. |
@@ -74,7 +74,7 @@ cargo-ai orchestration action execute-batch \
   --wait-until-finished
 ```
 
-Cost is 7 credits — same as running `findEmail` (1) + `findPhone` (6) separately. Only use the combined call when API simplicity matters more than the ability to skip phone lookup for low-value rows.
+Cost is 8 credits — same as running `findEmail` (1) + `findPhone` (7) separately. Only use the combined call when API simplicity matters more than the ability to skip phone lookup for low-value rows.
 
 ### Pattern D — Free list building
 
@@ -95,8 +95,8 @@ Filter values are plain strings, not codes — the inverse of `salesNavigator`. 
 
 ## Common pitfalls
 
-- **Free search is still not free downstream.** The list costs nothing; `findEmail` (1) and `findPhone` (6) on every row does. Keep the sample-then-approve gate on the enrichment that follows.
-- **`findPhoneAndEmail` is not a discount.** 7 credits = 1 (email) + 6 (phone). Run separately if you want to skip phone lookups for unqualified leads.
+- **Free search is still not free downstream.** The list costs nothing; `findEmail` (1) and `findPhone` (7) on every row does. Keep the sample-then-approve gate on the enrichment that follows.
+- **`findPhoneAndEmail` is not a discount.** 8 credits = 1 (email) + 7 (phone). Run separately if you want to skip phone lookups for unqualified leads.
 - **Multi-input matters.** Hit rate jumps significantly when you pass `linkedinUrl` AND `domainName` together vs. either alone. If you have both, use both.
 - **Don't use `findEmail` for verification.** It returns a single best-guess email; some are catch-all and will bounce. Always verify with the Verify email tool (`email_validator`, 0.2) before using in outreach.
 
@@ -112,7 +112,7 @@ For a plain email lookup, the workspace's **Find email** preset tool already run
 
 If `FullEnrich.findEmail` returns nothing for a row, escalate via:
 
-1. `peopleDataLabs.enrichPerson` (3 cred) — heavyweight backfill.
+1. `peopleDataLabs.enrichPerson` (4 cred) — heavyweight backfill.
 2. Or `hunter.findEmail` (0.5 cred) — different underlying source, sometimes finds what FullEnrich misses.
 3. Last resort: `icypeas.findEmail` (0.1 cred).
 
@@ -125,7 +125,7 @@ The contact finders have no scheduled fit — a found email is stable data; re-r
 - **In-play shape:** the Find email tool is the CONTACT node by default; `findEmail` takes that place only under an exception, as the CONTACT node of a play triggered by rows entering the segment; gate on the email column still being empty so re-evaluation never re-bills enriched rows.
 - **Scheduled pull:** `fetchPeople` / `fetchCompanies` (0) behind a model are the natural recurring source — the extractor refreshes the list, and a play on rows entering the model pays for enrichment on net-new rows only.
 - **Recurring niche:** the Find LinkedIn URL from email tool (or, under an exception, `reverseEmailLookup`, 1) on newly captured email-only rows (webforms, `snitcher.searchSessions`) — gate on the LinkedIn-URL column being empty.
-- **Phone stays out of recurring chains:** `findPhone` (6) is explicit-request + qualified rows only (see Anti-patterns) — never wire it into a play's default path.
+- **Phone stays out of recurring chains:** `findPhone` (7) is explicit-request + qualified rows only (see Anti-patterns) — never wire it into a play's default path.
 
 ## Action shape
 

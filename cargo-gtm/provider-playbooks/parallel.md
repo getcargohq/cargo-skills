@@ -107,7 +107,7 @@ cargo-ai orchestration action execute \
 ## Position in the waterfall
 
 - `extract` — **first rung for reading a known URL**, ahead of `firecrawl.scrape` (0.05) on price alone. Prefer firecrawl when you need its crawl behavior across a site rather than a URL list.
-- `createTask` — the structured-research rung, ahead of `linkup.instruct` (1) on price at `lite` (0.125) and `base` (0.25), and, like `linkup.instruct` in `structured` mode, fills a caller-supplied schema. Prefer `linkup.instruct` when a `sourcedAnswer` in prose is genuinely all you want.
+- `createTask` — the structured-research rung, ahead of `linkup.instruct` (0.5 standard, 2 deep) on price at `lite` (0.125) and `base` (0.25), and, like `linkup.instruct` in `structured` mode, fills a caller-supplied schema. Prefer `linkup.instruct` when a `sourcedAnswer` in prose is genuinely all you want.
 - `search` — a web-search rung alongside `firecrawl.search` (0.05 per result) and `serper.search` (0.05 flat). Both of those are cheaper for plain queries; parallel earns its place when the `objective` steering measurably improves what comes back.
 
 ## Action shape

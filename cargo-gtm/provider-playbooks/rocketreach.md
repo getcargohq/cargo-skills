@@ -62,7 +62,7 @@ cargo-ai orchestration action execute \
 
 ## Position in the waterfall
 
-- `lookupPerson` — **ENRICH (person), 1-credit fallback rung** beside `apolloio.enrichPerson` (1), behind the stack's `aiArk` (0.1) → `waterfall` (2) → `peopleDataLabs` (3) chain; promote it per-batch only when a pilot shows better niche coverage (healthcare especially).
+- `lookupPerson` — **ENRICH (person), 1-credit fallback rung** beside `apolloio.enrichPerson` (1), behind the stack's `aiArk` (0.1) → `waterfall` (2) → `peopleDataLabs` (4) chain; promote it per-batch only when a pilot shows better niche coverage (healthcare especially).
 - Emails it surfaces flow to **VERIFY** before activation.
 
 ## Recurring use

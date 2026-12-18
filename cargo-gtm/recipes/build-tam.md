@@ -18,7 +18,7 @@ The right step-1 provider depends on which filter is primary:
 | Industry / size / geo | `salesNavigator.searchAccounts` | 0.2 | LinkedIn-anchored. Default for LinkedIn-native filters. |
 | Industry / size / geo, budget-first | `aiArk.searchCompanies` | 0.01 | Cheapest *paid* search (20× under salesNavigator). Billed per *returned* row, `limit` up to 2,000 per action run (it pages internally, 100 per call). |
 | "Companies like these customers" | `aiArk.searchCompanies` (with `lookalikeDomains`) | 0.01 | Up to 5 seed domains / LinkedIn URLs. Cheaper than `oceanio` / `companyEnrich` lookalikes. |
-| Funding stage / round size | `peopleDataLabs.queryCompanies` | 3 | PDL **SQL** string, `WHERE` on `latest_funding_stage`, `total_funding_raised`, `last_funding_date`. PDL has no investor field. |
+| Funding stage / round size | `peopleDataLabs.queryCompanies` | 4 | PDL **SQL** string, `WHERE` on `latest_funding_stage`, `total_funding_raised`, `last_funding_date`. PDL has no investor field. |
 | Investor | `theirStack.searchCompanies` (with `fields.company_investors_partial_match_or`) | 0.5 | Investor / VC-portfolio sourcing. |
 | Tech stack | `theirStack.searchCompanies` (with `fields.company_technology_slug_or`) | 0.5 | Tech-stack-driven sourcing. |
 | Hiring for role X | `theirStack.searchJobs` | 0.5 | Hiring-intent signal. |
@@ -37,7 +37,7 @@ For combined filters (e.g. fintech in US AND running Snowflake AND hiring data e
 | 1,000 companies | salesNavigator.searchAccounts | ~200 |
 | 5,000 companies | salesNavigator.searchAccounts (`limit` max 5,000) | ~1,000 |
 | 5,000 companies, budget-first | aiArk.searchCompanies (`limit` max 2,000 per run) | ~50 |
-| 10,000 companies | peopleDataLabs.queryCompanies (high-quality, structured) | ~30,000 (3/company) |
+| 10,000 companies | peopleDataLabs.queryCompanies (high-quality, structured) | ~40,000 (4/company) |
 
 The [sample → approval → full-run gate](../references/cost-discipline.md) applies at every volume: **10–20 rows first** (1–3 only proves the filter is syntactically right, not that the list is any good), receipt, then approval stating how many companies the full pull enrolls and what they cost, reconciled against the balance. For 5,000+ companies, widen the sample to **50 rows** — data-quality problems invisible at 3 rows show up at 50, and the 50-row cost is still noise next to the full pull. Size the pool cheaply first: search actions bill on *returned* rows, so a `limit: 1` probe costs one row. Search responses carry the rows only, not a total match count; `aiArk.countCompanies` returns the count for an aiArk filter at 0 credits.
 
@@ -258,10 +258,10 @@ For a 500-company TAM with contacts:
 | 3. enrichCrm.getFunding (optional) | 1 | 500 | 500 |
 | 3. builtwith.getDomainSummary (optional) | 0 | 500 | 0 |
 | 4. searchLeads (3 contacts each) | 0.2 × 3 | 500 | 300 |
-| 5. Find email tool (`email_waterfall`) | 1.1–4 per hit, little or nothing per miss | 1500 | 1,650–6,000 at most |
+| 5. Find email tool (`email_waterfall`) | 1.2–4.2 per hit, little or nothing per miss | 1500 | 1,800–6,300 at most |
 | 6. Verify | 0 (already verified) | | 0 |
 
-**Total: ~2,555 to 6,905 credits for 500 companies + 1,500 contacts**, most of the range in step 5. The 20-row sample's receipt says where in the range the list lands; quote that.
+**Total: ~2,705 to 7,205 credits for 500 companies + 1,500 contacts**, most of the range in step 5. The 20-row sample's receipt says where in the range the list lands; quote that.
 
 Cut steps the user doesn't need (skip step 3 funding/tech if not part of ICP, skip steps 4-6 if no contacts needed) to bring the cost down.
 

@@ -386,12 +386,12 @@ const PACKAGE_EDITS = [
   },
   {
     file: "cargo-gtm/references/credits-cost-table.md",
-    find: "| 5 | `forager` | enrichment | `findPhone` | Find a person's phone number |\n",
+    find: "| 6 | `forager` | enrichment | `findPhone` | Find a person's phone number |\n",
     replace: "",
   },
   {
     file: "cargo-gtm/references/stage-action-map.md",
-    find: "| forager | findPhone | 5 |   | Mid-tier. |\n",
+    find: "| forager | findPhone | 6 |   | Mid-tier. |\n",
     replace: "",
   },
   {
@@ -411,7 +411,7 @@ const PACKAGE_EDITS = [
   },
   {
     file: "cargo-gtm/references/alternatives.md",
-    find: "|   |   | forager.findPhone (5) | Mid-tier. |\n",
+    find: "|   |   | forager.findPhone (6) | Mid-tier. |\n",
     replace: "",
   },
   {
@@ -546,8 +546,8 @@ const PACKAGE_EDITS = [
   },
   {
     file: "cargo-gtm/provider-playbooks/aiArk.md",
-    find: "need a **mobile phone** on a cheapest-path request (0.5 vs the 3+ phone tier), want **lookalike-company** discovery (0.01/record), or need **personality/selling guidance** for personalization.",
-    replace: "need a **mobile phone** on a cheapest-path request (0.5 vs the 3+ phone tier), or want **lookalike-company** discovery (0.01/record).",
+    find: "need a **mobile phone** on a cheapest-path request (0.5 vs the 6+ phone tier), want **lookalike-company** discovery (0.01/record), or need **personality/selling guidance** for personalization.",
+    replace: "need a **mobile phone** on a cheapest-path request (0.5 vs the 6+ phone tier), or want **lookalike-company** discovery (0.01/record).",
   },
   {
     file: "cargo-gtm/provider-playbooks/linkedin.md",

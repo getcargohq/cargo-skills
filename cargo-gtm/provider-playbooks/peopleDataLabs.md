@@ -6,7 +6,7 @@ last-reviewed: 2026-04-27
 
 # peopleDataLabs (People Data Labs)
 
-Heavyweight people / company database. **Six credits-based actions at 3 credits**: `enrichPerson` / `enrichCompany` bill 3 per call, the four search and query actions 3 **per returned record**. Use as **backfill** when cheaper sources miss, or as the **primary** source when you need query power salesNavigator's filters can't express.
+Heavyweight people / company database. **Six credits-based actions at 4 credits**: `enrichPerson` / `enrichCompany` bill 4 per call, the four search and query actions 4 **per returned record**. Use as **backfill** when cheaper sources miss, or as the **primary** source when you need query power salesNavigator's filters can't express.
 
 Two filter shapes — pick the right one:
 
@@ -19,19 +19,19 @@ Two filter shapes — pick the right one:
 
 | Action | Cost | Inputs | Use for |
 |---|---|---|---|
-| `searchPeople` | 3 per record | `filter, limit, pretty, titlecase` | People search with cargo's `{conjonction, groups, conditions}` filter shape. |
-| `searchCompanies` | 3 per record | `filter, limit, pretty, titlecase` | Company search with the same cargo filter shape. |
-| `queryPeople` | 3 per record | `query: <SQL string>, limit, pretty, titlecase` | People search via PDL **SQL** query. Required for joins / complex bool combinations. |
-| `queryCompanies` | 3 per record | `query: <SQL string>, limit, pretty, titlecase` | Company search via PDL **SQL** query. Best for funding-stage / complex-filter sourcing. |
-| `enrichPerson` | 3 | `parameters, options` | Fill missing person fields. Default backfill when cargo + waterfall miss. |
-| `enrichCompany` | 3 | `parameters, options` | Fill missing company fields. Default backfill when cargo + waterfall miss. |
+| `searchPeople` | 4 per record | `filter, limit, pretty, titlecase` | People search with cargo's `{conjonction, groups, conditions}` filter shape. |
+| `searchCompanies` | 4 per record | `filter, limit, pretty, titlecase` | Company search with the same cargo filter shape. |
+| `queryPeople` | 4 per record | `query: <SQL string>, limit, pretty, titlecase` | People search via PDL **SQL** query. Required for joins / complex bool combinations. |
+| `queryCompanies` | 4 per record | `query: <SQL string>, limit, pretty, titlecase` | Company search via PDL **SQL** query. Best for funding-stage / complex-filter sourcing. |
+| `enrichPerson` | 4 | `parameters, options` | Fill missing person fields. Default backfill when cargo + waterfall miss. |
+| `enrichCompany` | 4 | `parameters, options` | Fill missing company fields. Default backfill when cargo + waterfall miss. |
 
 ## When to use peopleDataLabs (vs the alternatives)
 
 - ✅ **Funding sourcing**: `queryCompanies` SQL with a `WHERE` clause on `latest_funding_stage`, `total_funding_raised` or `last_funding_date` — salesNavigator can't express this. PDL carries **no investor field** (`summary` is a free-text description), so investor / VC-portfolio sourcing goes to `theirStack.searchCompanies` (`company_investors_partial_match_or`).
 - ✅ **Complex multi-axis filters** that salesNavigator's UI-style filters can't combine: e.g., "fintech in EMEA AND Series B+ AND > 100 engineers AND running Snowflake".
 - ✅ **Heavyweight backfill**: after `aiArk.enrichPerson/Company` and `waterfall.enrich*` both return empty, peopleDataLabs is the deepest source in the catalog.
-- ❌ **Cheap at-scale sourcing**: 3 cred is 15× more expensive than salesNavigator (0.2), and 60–300× more than aiArk (0.01–0.05). Don't default here for volume work.
+- ❌ **Cheap at-scale sourcing**: 4 cred is 20× more expensive than salesNavigator (0.2), and 80–400× more than aiArk (0.01–0.05). Don't default here for volume work.
 
 ## Patterns
 
@@ -101,8 +101,8 @@ cargo-ai orchestration action execute \
 
 ## Common pitfalls
 
-- **3 credits adds up fast.** 1,000 enriches = 3,000 credits. Always run cargo + waterfall first; only escalate the ~20-30% of rows that those miss.
-- **`searchPeople` vs `queryPeople`** — both cost 3 credits; pick by filter shape. `searchPeople` accepts cargo's `{conjonction, groups, conditions}` (good for simple AND/OR criteria). `queryPeople` accepts a PDL **SQL string** (good for array-membership, joins, complex bool). Default to `searchPeople`; drop down to `queryPeople` only when SQL is required.
+- **4 credits adds up fast.** 1,000 enriches = 4,000 credits. Always run cargo + waterfall first; only escalate the ~20-30% of rows that those miss.
+- **`searchPeople` vs `queryPeople`** — both cost 4 credits; pick by filter shape. `searchPeople` accepts cargo's `{conjonction, groups, conditions}` (good for simple AND/OR criteria). `queryPeople` accepts a PDL **SQL string** (good for array-membership, joins, complex bool). Default to `searchPeople`; drop down to `queryPeople` only when SQL is required.
 - **`titlecase: true`** normalizes name capitalization in the response. Default is true; rarely worth disabling.
 - **`pretty: true`** formats JSON for readability. Disable in production calls — adds bytes without value.
 - **Multi-axis matches dilute precision.** Adding a 5th filter can reduce result quality (PDL's matching is forgiving when it has to be). Sample 10 results before fanning out.
@@ -112,7 +112,7 @@ cargo-ai orchestration action execute \
 - **Flat records on the enrich actions.** `enrichPerson`/`enrichCompany` batch records need the `parameters` wrapper — `{"parameters":{"email":"…"}}`, NOT `{"email":"…"}`. Flat records fail validation or silently enrich nothing.
 - **Elasticsearch queries in `queryX`.** The `query` field is a **PDL SQL string** (`SELECT * FROM company WHERE …`), never an Elasticsearch DSL object. This is the single most common PDL misuse.
 - **`conjunction` spelling in `searchX` filters.** It's `conjonction` (two o's, no u) — the cargo-wide convention; the typo is refused by `action execute` (`Unknown field: …conjunction`) or stripped inside a workflow node, and either way the call fails validation on the missing `conjonction`.
-- **Search without a strict `limit`.** All PDL searches are billed per returned row at 3 credits each — an uncapped exploratory query is the most expensive mistake in the priority stack. Probe with `limit: 1`, then pull the approved scope ([`../references/cost-discipline.md`](../references/cost-discipline.md)).
+- **Search without a strict `limit`.** All PDL searches are billed per returned row at 4 credits each — an uncapped exploratory query is the most expensive mistake in the priority stack. Probe with `limit: 1`, then pull the approved scope ([`../references/cost-discipline.md`](../references/cost-discipline.md)).
 
 ## Action shape
 
@@ -128,7 +128,7 @@ Never the first stop unless the filter shape demands it.
 
 ## Recurring use
 
-**Never on a timer.** At a flat 3 credits per row, scheduled re-enrichment is the expensive recurring anti-pattern — it re-bills mostly unchanged data every cycle.
+**Never on a timer.** At a flat 4 credits per row, scheduled re-enrichment is the expensive recurring anti-pattern — it re-bills mostly unchanged data every cycle.
 
-- **In-play gate:** last rung only — `enrichPerson`/`enrichCompany` behind a gate requiring the target field still empty AND the cargo + waterfall rungs already missed (the escalation rule from Common pitfalls, enforced as a segment filter). Stamp an attempted-at column so a row PDL missed doesn't retry at 3 credits every re-evaluation.
-- **Scheduled search:** avoid recurring `searchX`/`queryX` — billed 3 per returned row on every run, with no incremental mode; a list that must refresh on a schedule belongs on a cheaper sourcing rung, with PDL reserved for the residue. Cadence table for the play wrapper: [`../recipes/save-as-play.md`](../recipes/save-as-play.md).
+- **In-play gate:** last rung only — `enrichPerson`/`enrichCompany` behind a gate requiring the target field still empty AND the cargo + waterfall rungs already missed (the escalation rule from Common pitfalls, enforced as a segment filter). Stamp an attempted-at column so a row PDL missed doesn't retry at 4 credits every re-evaluation.
+- **Scheduled search:** avoid recurring `searchX`/`queryX` — billed 4 per returned row on every run, with no incremental mode; a list that must refresh on a schedule belongs on a cheaper sourcing rung, with PDL reserved for the residue. Cadence table for the play wrapper: [`../recipes/save-as-play.md`](../recipes/save-as-play.md).

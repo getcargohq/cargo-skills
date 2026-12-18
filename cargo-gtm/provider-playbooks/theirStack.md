@@ -110,7 +110,7 @@ After sourcing with theirStack, **enrich per company** rather than running their
 3. `aiArk.enrichCompany` → firmographics on the new ones (5 credits).
 4. `builtwith.getDomainSummary` → stack detail (free), escalating to `enrichDomain` (1) only on ambiguous rows.
 
-Total: ~255 credits for 500 fully-enriched companies with intent signal, plus 1 per row that needs the paid stack detail. Cheaper than running peopleDataLabs (3 credits/record × 3 actions = 4,500 credits).
+Total: ~255 credits for 500 fully-enriched companies with intent signal, plus 1 per row that needs the paid stack detail. Cheaper than running peopleDataLabs (4 credits/record × 3 actions = 6,000 credits).
 
 ## Recurring use
 

@@ -24,8 +24,8 @@ Every workspace carries a **Cargo Tools** folder of read-only tools that Cargo c
 
 | Tool (exact name) | What runs inside, in order | Inputs (camelCase, exactly) | Output today | Declared credits per row |
 |---|---|---|---|---|
-| **Find email** | `apolloio.enrichPerson` → `FullEnrich.findEmail` → `findyMail.findEmail` → `peopleDataLabs.enrichPerson` → `waterfall.enrichContact`, each found address checked by `zeroBounce.verifyEmail` before the chain stops | `firstName` + `lastName` + `companyDomain`, **or** `linkedinUrl`; optional `returns_catchalls` (boolean) | `{email}` | 1.1 to 4 |
-| **Find phone** | `FullEnrich.findPhone` → `findyMail.findPhone` → `waterfall.findPhone` → `peopleDataLabs.enrichPerson` | `linkedinUrl` (a `linkedin.com/in/` profile URL, required) | `{phone}` | 3 to 7 |
+| **Find email** | `apolloio.enrichPerson` → `FullEnrich.findEmail` → `findyMail.findEmail` → `peopleDataLabs.enrichPerson` → `waterfall.enrichContact`, each found address checked by `zeroBounce.verifyEmail` before the chain stops | `firstName` + `lastName` + `companyDomain`, **or** `linkedinUrl`; optional `returns_catchalls` (boolean) | `{email}` | 1.2 to 4.2 |
+| **Find phone** | `FullEnrich.findPhone` → `findyMail.findPhone` → `waterfall.findPhone` → `peopleDataLabs.enrichPerson` | `linkedinUrl` (a `linkedin.com/in/` profile URL, required) | `{phone}` | 4 to 7 |
 | **Verify email** | `neverBounce.verifyEmail` | `email` | `{status, is_safe}` (`is_safe` is `status == "valid"`) | 0.2 |
 
 The same folder holds **Find work email from LinkedIn URL** (`linkedinUrl` in, `{email}` out, no verification step inside) and **Find work email from personal email**. **Enrich person** and **Enrich company** are there too, but each calls a single provider, so person and company enrichment still follow the chains further down this page.
@@ -66,7 +66,7 @@ The same folder holds **Find work email from LinkedIn URL** (`linkedinUrl` in, `
 ### What it returns, and what it costs
 
 - **The address and nothing else.** Find email returns `{email}`: no verification status, no catch-all flag, no record of which provider found it. With `returns_catchalls` unset, every address it returns passed `zeroBounce` as `valid`, so there is no separate verify step to run on it. With `returns_catchalls: true` it may also return a catch-all address, and the output does not say which ones are; run **Verify email** on those if the status matters.
-- **A miss is roughly free.** The tool stops at the first verified hit, a provider rung bills only when it returns a result, and verification runs only on a found address. So a row nobody covers costs close to nothing, and a row the first rung settles costs about 1.1. Treat this as an estimate until the sample's receipt confirms it for your segment.
+- **A miss is roughly free.** The tool stops at the first verified hit, a provider rung bills only when it returns a result, and verification runs only on a found address. So a row nobody covers costs close to nothing, and a row the first rung settles costs about 1.2. Treat this as an estimate until the sample's receipt confirms it for your segment.
 - **Rows with bad inputs exit empty and free.** The tool checks its inputs before calling anyone: a domain that does not parse, a first or last name under two characters, or a LinkedIn URL that is not a `/in/` profile ends the run with no email.
 - **Input names are not checked.** A tool run drops a key it does not know without an error, so `linkedin_url` or `first_name` is silently ignored and the row exits empty. Use the camelCase names in the table.
 - **Find phone does not verify** a number before returning it.
@@ -86,14 +86,14 @@ For **email, phone and LinkedIn-from-email**, Cargo already ships the waterfall 
 
 ## Chain — Find email
 
-Default: one call to the Find email tool (`email_waterfall`, 1.1–4 per hit), which already walks several providers and verifies each address. Its output needs no step 5.
+Default: one call to the Find email tool (`email_waterfall`, 1.2–4.2 per hit), which already walks several providers and verifies each address. Its output needs no step 5.
 
 The hand-built chain, **exception only**, for a verifiable email given name + company (or LinkedIn):
 
 ```
 1. FullEnrich.findEmail (1 cred)              ← first rung when an exception applies
 2. hunter.findEmail (0.5 cred)                ← different underlying source
-3. peopleDataLabs.enrichPerson (3 cred)       ← heavyweight backfill (also returns email)
+3. peopleDataLabs.enrichPerson (4 cred)       ← heavyweight backfill (also returns email)
 4. icypeas.findEmail (0.1 cred)               ← cheap last resort
 ```
 
@@ -141,7 +141,7 @@ Goal: get firmographics (industry, size, geo, founded, …) for a company given 
 1. aiArk.enrichCompany (0.01 cred)             ← default; domain or LinkedIn URL
 2. companyEnrich.enrichByDomain (0.25 cred)    ← rows aiArk returned thin
 3. waterfall.enrichCompany (1 cred)            ← still empty
-4. peopleDataLabs.enrichCompany (3 cred)       ← last resort
+4. peopleDataLabs.enrichCompany (4 cred)       ← last resort
 ```
 
 Every rung keys on the domain, so there is no id-resolution step and each escalation runs on the residue of the one above it.
@@ -156,7 +156,7 @@ Goal: get title, location, role, employment for a person given name + company (o
 1. aiArk.enrichPerson (0.1 cred)      ← default profile when a LinkedIn URL is in hand (email still comes from Find email)
 2. waterfall.enrichContact (2 cred)   ← no URL, or aiArk came back empty
 3. apolloio.enrichPerson (1 cred)     ← niche coverage on the residue
-4. peopleDataLabs.enrichPerson (3 cred)
+4. peopleDataLabs.enrichPerson (4 cred)
 ```
 
 ## Chain — LinkedIn URL resolution
@@ -168,7 +168,7 @@ Goal: get the correct LinkedIn URL for a person given name + company.
 2. linkedin.enrichProfile on candidate (0.25 cred)   ← validation step (mandatory)
 ```
 
-Holding a personal email instead of name + company? Run the Find LinkedIn URL from email tool (`find_linkedin_url_from_personal_email`, 1–3) and validate its answer the same way; `FullEnrich.reverseEmailLookup` (1) is the exception-only fallback.
+Holding a personal email instead of name + company? Run the Find LinkedIn URL from email tool (`find_linkedin_url_from_personal_email`, 1–4) and validate its answer the same way; `FullEnrich.reverseEmailLookup` (1) is the exception-only fallback.
 
 See [`../recipes/linkedin-url-lookup.md`](../recipes/linkedin-url-lookup.md) for the strict-validation pattern. Don't skip step 2 — false positive rate is high without validation.
 
@@ -176,17 +176,17 @@ See [`../recipes/linkedin-url-lookup.md`](../recipes/linkedin-url-lookup.md) for
 
 Goal: get a phone number for a person, on explicit request only.
 
-Default: the Find phone tool (`phone_waterfall`, 3–7, `linkedinUrl` in). Resolve the LinkedIn URL first when a row lacks it.
+Default: the Find phone tool (`phone_waterfall`, 4–7, `linkedinUrl` in). Resolve the LinkedIn URL first when a row lacks it.
 
 The hand-built chain, **exception only** (named provider, cheapest path asked for, or no LinkedIn URL obtainable):
 
 ```
-1. prospeo.findPhone (3 cred)               ← cheapest landline/DID (aiArk.findMobilePhone, 0.5, goes first on a cheapest-path request with a LinkedIn URL)
-2. FullEnrich.findPhone (6 cred)            ← better hit rate
+1. prospeo.findPhone (6 cred)               ← cheapest landline/DID (aiArk.findMobilePhone, 0.5, goes first on a cheapest-path request with a LinkedIn URL)
+2. FullEnrich.findPhone (7 cred)            ← better hit rate
 3. waterfall.findPhone (7 cred)             ← multi-source last resort
 ```
 
-Phone lookup is expensive (3–7 credits/record). Run only on qualified leads, not on the full prospect list.
+Phone lookup is expensive (4–7 credits/record). Run only on qualified leads, not on the full prospect list.
 
 ## Cost discipline
 

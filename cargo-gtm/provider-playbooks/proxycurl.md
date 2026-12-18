@@ -123,7 +123,7 @@ cargo-ai orchestration action execute \
 ## Position in the waterfall
 
 - **People search:** last rung on price — behind `icypeas.findPeople` (0.02/100), `aiArk.searchPeople` (0.05), `salesNavigator.searchLeads` (0.2), `contactOut.search` (1–3), and level with `apolloio.searchPeople` (1 enriched). It moves to **first** only for profile free-text, LinkedIn groups/interests/languages, an absolute role-start date, or list-membership exclusion.
-- **Person enrich:** behind `aiArk.enrichPerson` (0.1), `linkedin.enrichProfile` (0.25), `waterfall.enrichContact` (2 multi-source); ahead of `peopleDataLabs.enrichPerson` (3) and `leadMagic.enrichProfile` (3) on price. Its edge is filter-based resolution when there is no URL.
+- **Person enrich:** behind `aiArk.enrichPerson` (0.1), `linkedin.enrichProfile` (0.25), `waterfall.enrichContact` (2 multi-source); ahead of `peopleDataLabs.enrichPerson` (4) and `leadMagic.enrichProfile` (3) on price. Its edge is filter-based resolution when there is no URL.
 
 ## Action shape
 

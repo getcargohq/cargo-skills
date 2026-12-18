@@ -113,7 +113,7 @@ fi
 jq -s 'add' /tmp/enriched-sample.json /tmp/enriched-rest.json > /tmp/enriched.json
 ```
 
-The address is in `cargo_email`, empty where no provider had one. Phones are not part of this recipe; when the user asks for them, run the Find phone tool (`phone_waterfall`, 3 to 7, `linkedinUrl` in) on the qualified rows only.
+The address is in `cargo_email`, empty where no provider had one. Phones are not part of this recipe; when the user asks for them, run the Find phone tool (`phone_waterfall`, 4 to 7, `linkedinUrl` in) on the qualified rows only.
 
 ### Step 4 — Cull and audit before personalizing (free)
 
@@ -195,9 +195,9 @@ For a 500-contact signal segment (Find email + Haiku personalization):
 
 | Step | Per record | 500 contacts |
 |---|---|---|
-| Find email tool (`email_waterfall`) | 1.1–4 per hit, little or nothing per miss | 550–2,000 at most |
+| Find email tool (`email_waterfall`) | 1.2–4.2 per hit, little or nothing per miss | 600–2,100 at most |
 | `anthropic.instruct` (Haiku, 0.05/1k tokens, ~0.5k tokens per line) | ~0.025 | ~13 |
-| **Total** | | **~563 to 2,013**; the 20-row sample's receipt sets the real figure |
+| **Total** | | **~613 to 2,113**; the 20-row sample's receipt sets the real figure |
 
 Cut personalization ~8× by switching to `openAi.instruct` with `gpt-5-nano` (0.006/1k tokens).
 

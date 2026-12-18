@@ -33,7 +33,7 @@ How should this play be triggered?
 3. Schedule — recurring batch over the segment.
 
 And for email lookup: the workspace's Find email tool (recommended: five
-providers, each hit verified, ~1.1 cr per hit) or one provider you pick?
+providers, each hit verified, ~1.2 cr per hit) or one provider you pick?
 ```
 
 ## 3. Presenting defaults

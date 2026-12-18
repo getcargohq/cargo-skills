@@ -77,7 +77,7 @@ cargo-ai orchestration action execute \
 
 ## Position in the waterfall
 
-- **CONTACT stage, own-key alternative** to the credits email chain (`icypeas` 0.1 → mid-tier 0.5 → `FullEnrich.findEmail` 1) and phone chain (`aiArk.findMobilePhone` 0.5 → `prospeo` 3 → …). Either way the output feeds VERIFY before any send.
+- **CONTACT stage, own-key alternative** to the credits email chain (`icypeas` 0.1 → mid-tier 0.5 → `FullEnrich.findEmail` 1) and phone chain (`aiArk.findMobilePhone` 0.5 → `prospeo` 6 → …). Either way the output feeds VERIFY before any send.
 - `reverseEmailLookup` sits at ENRICH (person) for inbound; `enrichAccount` at ENRICH (company), behind `aiArk.enrichCompany` (0.01) when cost is the question.
 
 ## Recurring use
