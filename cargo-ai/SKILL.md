@@ -1,7 +1,7 @@
 ---
 name: cargo-ai
 description: "Builds Cargo AI agents that work on GTM data: picks the model, writes the prompt, attaches docs for retrieval (RAG), connects MCP tools, manages memories, and deploys releases. Triggers: \"create an agent\", \"make an agent that\", \"give the agent our docs\", \"attach this knowledge base\", \"attach this library to the agent\", \"add resources to the agent release\", \"connect an MCP server\", \"expose our tools as an MCP server\", \"use Cargo from Claude Desktop or ChatGPT\", \"change the agent model\", \"what does the agent remember\", \"deploy the agent\", \"the agent is answering wrong\". Skip when: uploading the knowledge files themselves, use cargo-content; sending the agent a message or running it over records, use cargo-orchestration."
-version: "3.0.0"
+version: "3.0.1"
 compatibility: Requires @cargo-ai/cli (npm). Sign in or create an account with `cargo-ai login --email` (emailed code, no browser), `--oauth`, or an API token
 homepage: https://github.com/getcargohq/cargo-skills
 metadata:
@@ -232,10 +232,10 @@ Templates include a system prompt, actions, resources, and recommended model set
 
 | Use case | Recommended model | Temperature |
 |---|---|---|
-| Classification, extraction, scoring | `gpt-6-luna` or `gpt-4o-mini` | `0.0` – `0.2` |
-| Research, summarization, analysis | `gpt-6-sol` or `claude-sonnet-5` | `0.2` – `0.5` |
-| Copywriting, personalization | `claude-sonnet-5` or `gpt-6-sol` | `0.5` – `0.8` |
-| Brainstorming, hardest reasoning | `claude-opus-5-5` or `gpt-6-astra` (`claude-fable-5-1` at the top end) | `0.7` – `1.0` |
+| Classification, extraction, scoring | `gpt-6-luna` or `claude-haiku-5-5` | `0.0` – `0.2` |
+| Research, summarization, analysis | `gpt-6.2-sol` or `claude-sonnet-5-5` | `0.2` – `0.5` |
+| Copywriting, personalization | `claude-sonnet-5-5` or `gpt-6.2-sol` | `0.5` – `0.8` |
+| Brainstorming, hardest reasoning | `claude-opus-5-5`, `claude-fable-5-2` or `gpt-6.3-astra` | `0.7` – `1.0` |
 
 The slug must be on the connector's **live** list: `release update-draft` and `deploy-draft` fail with `languageModelNotFound` otherwise (checked whenever the release has a connector — the draft's default is the OpenAI one, so an Anthropic slug needs `--integration-slug anthropic --connector-uuid <uuid>` alongside it). List what a connector offers, with each model's credits per 1,000 tokens and `isReasoning`, for free:
 
@@ -243,7 +243,7 @@ The slug must be on the connector's **live** list: `release update-draft` and `d
 cargo-ai connection connector get-language-models <connector-uuid>
 ```
 
-Price spans three orders of magnitude (`gpt-6-luna` 0.003 / 1k tokens, `claude-sonnet-5` 0.2, `claude-opus-5-5` 1.6, `claude-fable-5-1` 4), so read it before picking a model for a high-volume agent. `claude-3-5-sonnet-latest` is marked deprecated in Cargo's Anthropic model list — move agents off it.
+Prices differ by several hundred times between the smallest and largest models, so read them before picking a model for a high-volume agent. Older is not cheaper: `claude-fable-5-1` costs several times `claude-fable-5-2`. `gpt-5`, `gpt-5-mini` and `gpt-5-nano` are legacy and OpenAI lists them as shut down, so move agents off them.
 
 Low temperature (`0.0`–`0.2`) = deterministic, consistent outputs. High temperature (`0.7`+) = creative, varied outputs. For production workflows processing thousands of records, prefer low temperature.
 

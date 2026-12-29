@@ -13,7 +13,7 @@ cargo-ai orchestration action list --kind native
 
 Omit `--limit` so both return the full set, then render one row per action. Each `credits` entry is one of three shapes: `fixed` bills `cost` per call that returns a result; `unit` bills `cost` per `unit` consumed; `package` bills `cost` per block of `unitsCount` `unit`. For `unit` and `package`, `fixedCost` is a base charge that **adds to** the metered rate rather than replacing it — a search billed `0.175` `fixedCost` + `0.025` per item costs `0.2` for one billable item. (`exa.search` and `parallel.search` count only the results past the first 10 as billable items, so up to 10 results cost the `fixedCost` alone.) `package` rounds up: a partial block bills as a full one. **A call that returns no result — a miss — bills 0 credits**, with five exceptions that bill on a miss: `enrichCrm.enrichPerson`, `enrichCrm.enrichCompany`, `enrichCrm.findEmail`, `enrichCrm.getFunding` (1 each), and `companyEnrich.findSimilarCompanies` (1 for an empty result). A *result* is whatever the provider counts as a match, which can be thinner than the field you wanted: Apollo's `enrichPerson` bills for a person with a LinkedIn URL and no email. Name the action before telling a user what a miss costs. Several entries mean the price depends on config, and each entry's `config.jsonSchema` const/enum is what selects it; those go in the per-config section at the end rather than the main table.
 
-Generated: 2026-08-28. Hand-corrected 2026-10-23 against the product source and the live catalog (no generator script ships in this repo): new and changed rows below; the action counts in the first paragraph are from the 2026-10-23 catalog. Re-priced 2026-12-16: `linkup.instruct`, every `peopleDataLabs` action, the single-provider phone finders, `datagma.enrichPerson`, `contactOut.enrich` and `zeroBounce.verifyEmail`.
+Generated: 2026-08-28. Hand-corrected 2026-10-23 against the product source and the live catalog (no generator script ships in this repo): new and changed rows below; the action counts in the first paragraph are from the 2026-10-23 catalog. Model rows for `anthropic.instruct`, `openAi.instruct` and `gemini.instruct` rebuilt 2026-12-29 from the product source. Re-priced 2026-12-16: `linkup.instruct`, every `peopleDataLabs` action, the single-provider phone finders, `datagma.enrichPerson`, `contactOut.enrich` and `zeroBounce.verifyEmail`.
 
 | Cost | Provider | Category | Action | Description |
 |---|---|---|---|---|
@@ -29,13 +29,13 @@ Generated: 2026-08-28. Hand-corrected 2026-10-23 against the product source and 
 | 0 | `FullEnrich` | enrichment | `lookupPerson` | Look up one person by LinkedIn URL or ID, or by full name with a company domain or LinkedIn URL |
 | 0 / item | `FullEnrich` | enrichment | `searchCompanies` | Search for companies matching company filters |
 | 0 / item | `FullEnrich` | enrichment | `searchPeople` | Search for people matching person and company filters |
+| 0.005–4 / 1k token + base | `anthropic` | freeform | `instruct` | Instruct prompt |
 | 0.01 | `aiArk` | enrichment | `enrichCompany` | Retrieve firmographics for a single company from its domain or LinkedIn URL |
 | 0.01 / item | `aiArk` | enrichment | `searchCompanies` | Search for companies matching company filters or lookalike domains |
 | 0.01 / organization | `apolloio` | enrichment | `searchOrganizations` | Search Apollo's company database by firmographic, funding, technology, and hiring filters |
 | 0.01 | `icypeas` | enrichment | `verifyEmail` | Verify a person's email status |
 | 0.01 | `piloterr` | enrichment | `getG2ProductInfo` | Retrieve detailed information about a product from G2 including reviews, ratings, pricing plans, and product specificati… |
 | 0.01 | `storeleads` | enrichment | `enrichDomain` | Retrieve detailed information about a domain including company details, technologies used, and ecommerce platform data |
-| 0.01–0.25 / 1k token + base | `gemini` | freeform | `instruct` | Instruct prompt |
 | 0.02 / 100 item | `icypeas` | enrichment | `findCompanies` | Search the Icypeas lead database for companies matching the given criteria. Returns a paginated list of matching compani… |
 | 0.02 / 100 item | `icypeas` | enrichment | `findPeople` | Search the Icypeas lead database for people matching the given criteria. Returns a paginated list of matching profiles. |
 | 0.01 / 1k token | `native` | platform | `classify` | Ask typed yes/no, choice, and score questions about a record, message, or document, and get structured answers with their probabilities |
@@ -56,6 +56,7 @@ Generated: 2026-08-28. Hand-corrected 2026-10-23 against the product source and 
 | 0.02 / 100 item | `x` | enrichment | `searchPeople` | Search X accounts (people) by keyword |
 | 0.02 / 100 item | `x` | enrichment | `searchPosts` | Search X posts (tweets) by keyword or advanced query |
 | 0.025 / url | `parallel` | enrichment | `extract` | Extract relevant content from specific web URLs using Parallel AI |
+| 0.03–0.25 / 1k token + base | `gemini` | freeform | `instruct` | Instruct prompt |
 | 0.05 | `aiArk` | enrichment | `analyzePersonality` | Analyze a LinkedIn profile to get personality insights (OCEAN, DISC) and tailored selling and hiring guidance |
 | 0.05 | `aiArk` | enrichment | `reverseLookup` | Find a person's full profile from an email address or a phone number |
 | 0.05 / item | `aiArk` | enrichment | `searchPeople` | Search for people matching person and company filters |
@@ -77,7 +78,6 @@ Generated: 2026-08-28. Hand-corrected 2026-10-23 against the product source and 
 | 0.05 / item | `linkedin` | enrichment | `searchPostReactions` | Search for post reactions |
 | 0.05 | `serper` | enrichment | `search` | Retrieve Google searches |
 | 0.05 | `serper` | enrichment | `searchPlaces` | Retrieve Google places |
-| 0.05–4 / 1k token + base | `anthropic` | freeform | `instruct` | Instruct prompt |
 | 0.1 | `aiArk` | enrichment | `enrichPerson` | Enrich a person's full profile and find their verified email from a LinkedIn URL or an AI-Ark person ID |
 | 0.1 | `bounceban` | enrichment | `verifyEmail` | Verify a person's email, including accept-all (catch-all) and SEG-protected addresses |
 | 0.1 | `brightData` | enrichment | `scrapeFacebookPagePosts` | Scrape Facebook page posts by URL including content, engagement metrics, and attachments |
@@ -233,7 +233,12 @@ These bill differently depending on how the node is configured, so the range abo
 
 | Config | Cost |
 |---|---|
+| model=gpt-6.3-astra, advancedSettings.withWebSearch=true | 0.4 + 0.4 / 1k token |
+| model=gpt-6.2-astra, advancedSettings.withWebSearch=true | 0.4 + 0.4 / 1k token |
+| model=gpt-6.2-sol, advancedSettings.withWebSearch=true | 0.4 + 0.1 / 1k token |
 | model=gpt-6-astra, advancedSettings.withWebSearch=true | 0.4 + 0.5 / 1k token |
+| model=gpt-6.1-sol, advancedSettings.withWebSearch=true | 0.4 + 0.1 / 1k token |
+| model=gpt-6.1-terra, advancedSettings.withWebSearch=true | 0.4 + 0.05 / 1k token |
 | model=gpt-6-sol, advancedSettings.withWebSearch=true | 0.4 + 0.1 / 1k token |
 | model=gpt-6-luna, advancedSettings.withWebSearch=true | 0.4 + 0.003 / 1k token |
 | model=gpt-5.6-sol, advancedSettings.withWebSearch=true | 0.4 + 0.2 / 1k token |
@@ -246,18 +251,18 @@ These bill differently depending on how the node is configured, so the range abo
 | model=gpt-5.4, advancedSettings.withWebSearch=true | 0.4 + 0.2 / 1k token |
 | model=gpt-5.4-mini, advancedSettings.withWebSearch=true | 0.4 + 0.03 / 1k token |
 | model=gpt-5.4-nano, advancedSettings.withWebSearch=true | 0.4 + 0.006 / 1k token |
-| model=gpt-5.3, advancedSettings.withWebSearch=true | 0.4 + 0.2 / 1k token |
-| model=gpt-5.3-mini, advancedSettings.withWebSearch=true | 0.4 + 0.03 / 1k token |
-| model=gpt-5.3-nano, advancedSettings.withWebSearch=true | 0.4 + 0.006 / 1k token |
 | model=gpt-5.2, advancedSettings.withWebSearch=true | 0.4 + 0.2 / 1k token |
 | model=gpt-5.1, advancedSettings.withWebSearch=true | 0.4 + 0.2 / 1k token |
-| model=gpt-4.1-nano, advancedSettings.withWebSearch=true | 0.4 + 0.01 / 1k token |
 | model=gpt-4.1-mini, advancedSettings.withWebSearch=true | 0.4 + 0.05 / 1k token |
 | model=gpt-4.1, advancedSettings.withWebSearch=true | 0.4 + 0.3 / 1k token |
 | model=gpt-4o-mini, advancedSettings.withWebSearch=true | 0.4 + 0.02 / 1k token |
 | model=gpt-4o, advancedSettings.withWebSearch=true | 0.4 + 0.5 / 1k token |
-| model=gpt-3.5-turbo, advancedSettings.withWebSearch=true | 0.4 + 0.5 / 1k token |
+| model=gpt-6.3-astra, advancedSettings.withWebSearch=false | 0.4 / 1k token |
+| model=gpt-6.2-astra, advancedSettings.withWebSearch=false | 0.4 / 1k token |
+| model=gpt-6.2-sol, advancedSettings.withWebSearch=false | 0.1 / 1k token |
 | model=gpt-6-astra, advancedSettings.withWebSearch=false | 0.5 / 1k token |
+| model=gpt-6.1-sol, advancedSettings.withWebSearch=false | 0.1 / 1k token |
+| model=gpt-6.1-terra, advancedSettings.withWebSearch=false | 0.05 / 1k token |
 | model=gpt-6-sol, advancedSettings.withWebSearch=false | 0.1 / 1k token |
 | model=gpt-6-luna, advancedSettings.withWebSearch=false | 0.003 / 1k token |
 | model=gpt-5.6-sol, advancedSettings.withWebSearch=false | 0.2 / 1k token |
@@ -270,47 +275,45 @@ These bill differently depending on how the node is configured, so the range abo
 | model=gpt-5.4, advancedSettings.withWebSearch=false | 0.2 / 1k token |
 | model=gpt-5.4-mini, advancedSettings.withWebSearch=false | 0.03 / 1k token |
 | model=gpt-5.4-nano, advancedSettings.withWebSearch=false | 0.006 / 1k token |
-| model=gpt-5.3, advancedSettings.withWebSearch=false | 0.2 / 1k token |
-| model=gpt-5.3-mini, advancedSettings.withWebSearch=false | 0.03 / 1k token |
-| model=gpt-5.3-nano, advancedSettings.withWebSearch=false | 0.006 / 1k token |
 | model=gpt-5.2, advancedSettings.withWebSearch=false | 0.2 / 1k token |
 | model=gpt-5.1, advancedSettings.withWebSearch=false | 0.2 / 1k token |
-| model=gpt-4.1-nano, advancedSettings.withWebSearch=false | 0.01 / 1k token |
 | model=gpt-4.1-mini, advancedSettings.withWebSearch=false | 0.05 / 1k token |
 | model=gpt-4.1, advancedSettings.withWebSearch=false | 0.3 / 1k token |
 | model=gpt-4o-mini, advancedSettings.withWebSearch=false | 0.02 / 1k token |
 | model=gpt-4o, advancedSettings.withWebSearch=false | 0.5 / 1k token |
-| model=gpt-3.5-turbo, advancedSettings.withWebSearch=false | 0.5 / 1k token |
 
 ### `gemini.instruct` — varies by `model`, `advancedSettings.withWebSearch`
 
 | Config | Cost |
 |---|---|
+| model=gemini-4-carbon, advancedSettings.withWebSearch=true | 0.4 + 0.2 / 1k token |
+| model=gemini-4-neon, advancedSettings.withWebSearch=true | 0.4 + 0.15 / 1k token |
+| model=gemini-4-hydrogen, advancedSettings.withWebSearch=true | 0.4 + 0.075 / 1k token |
+| model=gemini-3.8-flash, advancedSettings.withWebSearch=true | 0.4 + 0.0375 (0.075 from 2027-01-01) / 1k token |
 | model=gemini-3.6-flash, advancedSettings.withWebSearch=true | 0.4 + 0.25 / 1k token |
 | model=gemini-3.5-flash-lite, advancedSettings.withWebSearch=true | 0.4 + 0.08 / 1k token |
 | model=gemini-3.1-pro-preview, advancedSettings.withWebSearch=true | 0.4 + 0.2 / 1k token |
-| model=gemini-3-pro-preview, advancedSettings.withWebSearch=true | 0.4 + 0.2 / 1k token |
 | model=gemini-3-flash-preview, advancedSettings.withWebSearch=true | 0.4 + 0.05 / 1k token |
-| model=gemini-2.5-pro, advancedSettings.withWebSearch=true | 0.4 + 0.15 / 1k token |
+| model=gemini-2.5-pro, advancedSettings.withWebSearch=true | 0.4 + 0.0375 (0.075 from 2027-01-01) / 1k token |
 | model=gemini-2.5-flash, advancedSettings.withWebSearch=true | 0.4 + 0.03 / 1k token |
-| model=gemini-1.5-pro, advancedSettings.withWebSearch=true | 0.4 + 0.1 / 1k token |
-| model=gemini-1.5-flash, advancedSettings.withWebSearch=true | 0.4 + 0.01 / 1k token |
-| model=gemini-2.0-flash, advancedSettings.withWebSearch=true | 0.4 + 0.01 / 1k token |
+| model=gemini-4-carbon, advancedSettings.withWebSearch=false | 0.2 / 1k token |
+| model=gemini-4-neon, advancedSettings.withWebSearch=false | 0.15 / 1k token |
+| model=gemini-4-hydrogen, advancedSettings.withWebSearch=false | 0.075 / 1k token |
+| model=gemini-3.8-flash, advancedSettings.withWebSearch=false | 0.0375 (0.075 from 2027-01-01) / 1k token |
 | model=gemini-3.6-flash, advancedSettings.withWebSearch=false | 0.25 / 1k token |
 | model=gemini-3.5-flash-lite, advancedSettings.withWebSearch=false | 0.08 / 1k token |
 | model=gemini-3.1-pro-preview, advancedSettings.withWebSearch=false | 0.2 / 1k token |
-| model=gemini-3-pro-preview, advancedSettings.withWebSearch=false | 0.2 / 1k token |
 | model=gemini-3-flash-preview, advancedSettings.withWebSearch=false | 0.05 / 1k token |
-| model=gemini-2.5-pro, advancedSettings.withWebSearch=false | 0.15 / 1k token |
+| model=gemini-2.5-pro, advancedSettings.withWebSearch=false | 0.0375 (0.075 from 2027-01-01) / 1k token |
 | model=gemini-2.5-flash, advancedSettings.withWebSearch=false | 0.03 / 1k token |
-| model=gemini-1.5-pro, advancedSettings.withWebSearch=false | 0.1 / 1k token |
-| model=gemini-1.5-flash, advancedSettings.withWebSearch=false | 0.01 / 1k token |
-| model=gemini-2.0-flash, advancedSettings.withWebSearch=false | 0.01 / 1k token |
 
 ### `anthropic.instruct` — varies by `model`, `advancedSettings.withWebSearch`
 
 | Config | Cost |
 |---|---|
+| model=claude-sonnet-5-5, advancedSettings.withWebSearch=true | 0.4 + 0.1 / 1k token |
+| model=claude-fable-5-2, advancedSettings.withWebSearch=true | 0.4 + 1 / 1k token |
+| model=claude-haiku-5-5, advancedSettings.withWebSearch=true | 0.4 + 0.005 / 1k token |
 | model=claude-sonnet-5, advancedSettings.withWebSearch=true | 0.4 + 0.2 / 1k token |
 | model=claude-fable-5-1, advancedSettings.withWebSearch=true | 0.4 + 4 / 1k token |
 | model=claude-fable-5, advancedSettings.withWebSearch=true | 0.4 + 4 / 1k token |
@@ -319,14 +322,10 @@ These bill differently depending on how the node is configured, so the range abo
 | model=claude-opus-4-8, advancedSettings.withWebSearch=true | 0.4 + 2 / 1k token |
 | model=claude-opus-4-7, advancedSettings.withWebSearch=true | 0.4 + 2 / 1k token |
 | model=claude-opus-4-6, advancedSettings.withWebSearch=true | 0.4 + 2 / 1k token |
-| model=claude-opus-4-1-20250805, advancedSettings.withWebSearch=true | 0.4 + 2 / 1k token |
-| model=claude-opus-4-20250514, advancedSettings.withWebSearch=true | 0.4 + 2 / 1k token |
-| model=claude-sonnet-4-20250514, advancedSettings.withWebSearch=true | 0.4 + 0.2 / 1k token |
 | model=claude-sonnet-4-6, advancedSettings.withWebSearch=true | 0.4 + 0.2 / 1k token |
-| model=claude-sonnet-4-5-20250929, advancedSettings.withWebSearch=true | 0.4 + 0.2 / 1k token |
-| model=claude-3-7-sonnet-latest, advancedSettings.withWebSearch=true | 0.4 + 0.2 / 1k token |
-| model=claude-3-5-sonnet-latest, advancedSettings.withWebSearch=true | 0.4 + 0.2 / 1k token |
-| model=claude-3-5-haiku-latest, advancedSettings.withWebSearch=true | 0.4 + 0.05 / 1k token |
+| model=claude-sonnet-5-5, advancedSettings.withWebSearch=false | 0.1 / 1k token |
+| model=claude-fable-5-2, advancedSettings.withWebSearch=false | 1 / 1k token |
+| model=claude-haiku-5-5, advancedSettings.withWebSearch=false | 0.005 / 1k token |
 | model=claude-sonnet-5, advancedSettings.withWebSearch=false | 0.2 / 1k token |
 | model=claude-fable-5-1, advancedSettings.withWebSearch=false | 4 / 1k token |
 | model=claude-fable-5, advancedSettings.withWebSearch=false | 4 / 1k token |
@@ -335,14 +334,7 @@ These bill differently depending on how the node is configured, so the range abo
 | model=claude-opus-4-8, advancedSettings.withWebSearch=false | 2 / 1k token |
 | model=claude-opus-4-7, advancedSettings.withWebSearch=false | 2 / 1k token |
 | model=claude-opus-4-6, advancedSettings.withWebSearch=false | 2 / 1k token |
-| model=claude-opus-4-1-20250805, advancedSettings.withWebSearch=false | 2 / 1k token |
-| model=claude-opus-4-20250514, advancedSettings.withWebSearch=false | 2 / 1k token |
-| model=claude-sonnet-4-20250514, advancedSettings.withWebSearch=false | 0.2 / 1k token |
 | model=claude-sonnet-4-6, advancedSettings.withWebSearch=false | 0.2 / 1k token |
-| model=claude-sonnet-4-5-20250929, advancedSettings.withWebSearch=false | 0.2 / 1k token |
-| model=claude-3-7-sonnet-latest, advancedSettings.withWebSearch=false | 0.2 / 1k token |
-| model=claude-3-5-sonnet-latest, advancedSettings.withWebSearch=false | 0.2 / 1k token |
-| model=claude-3-5-haiku-latest, advancedSettings.withWebSearch=false | 0.05 / 1k token |
 
 ### `parallel.createTask` — varies by `processor`
 

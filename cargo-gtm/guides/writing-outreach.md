@@ -10,13 +10,13 @@ Cargo exposes five LLM providers as `kind: "connector"` actions; the first four 
 
 | Provider | Strengths | Cost (credits, cheapest model) |
 |---|---|---|
-| **anthropic** | High-quality reasoning, long context | Haiku: 0.05 / Sonnet: 0.2 / Opus: 2 |
-| **openAi** | Broadest model selection (gpt-5 family, gpt-4o), native JSON-schema output | nano: 0.006 / gpt-5: 0.2 / 4o: 0.5 |
+| **anthropic** | High-quality reasoning, long context | Haiku 5.5: 0.005 / Sonnet 5.5: 0.1 / Opus 5.5: 1.6 |
+| **openAi** | Broadest model selection (GPT 6 family), native JSON-schema output | Luna: 0.003 / Terra: 0.05 / Sol: 0.1 |
 | **perplexity** | Web-grounded research with citations | Sonar: 0.3–0.5 / Sonar-pro: 0.6–1 (by `searchContextSize`) |
-| **gemini** | Cheapest large-context option | Flash: 0.01 |
+| **gemini** | Large context, highest rate limits | Flash: from 0.03 |
 | **deepSeek** | Lowest-cost reasoning when latency isn't critical | no provider price (execution charge only) |
 
-For most outreach tasks: **anthropic Haiku** (0.05) is the right default. For deep research with citations: **perplexity sonar-pro**. For batch personalization on a large list: **openAi gpt-5-nano** (0.006 — ~8× cheaper than Haiku). Costs are per 1,000-token package — full tier tables live in the [`anthropic`](../provider-playbooks/anthropic.md) / [`openAi`](../provider-playbooks/openAi.md) / [`gemini`](../provider-playbooks/gemini.md) / [`perplexity`](../provider-playbooks/perplexity.md) playbooks.
+For most outreach tasks: **anthropic Haiku 5.5** (0.005) is the right default, batches included. For deep research with citations: **perplexity sonar-pro**. For structured output at the lowest price: **openAi gpt-6-luna** (0.003). Costs are per 1,000-token package — full tier tables live in the [`anthropic`](../provider-playbooks/anthropic.md) / [`openAi`](../provider-playbooks/openAi.md) / [`gemini`](../provider-playbooks/gemini.md) / [`perplexity`](../provider-playbooks/perplexity.md) playbooks.
 
 ## Prompt patterns
 
@@ -56,7 +56,7 @@ Recent signals: {signals}
 ICP angle: {icp_angle}
 ```
 
-Run with openAi gpt-5-nano for batch jobs (cheap, fast). Inputs come from earlier enrichment passes — keep the prompt short to amortize cost.
+Run with openAi gpt-6-luna for batch jobs (cheap, fast). Inputs come from earlier enrichment passes — keep the prompt short to amortize cost.
 
 ### Qualification rubric
 
@@ -154,7 +154,7 @@ Per-record:
 ```json
 {
   "prompt": "...",
-  "model": "claude-3-5-haiku-latest",
+  "model": "claude-haiku-5-5",
   "advancedSettings": {"maxTokens": 500}
 }
 ```
