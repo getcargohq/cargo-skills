@@ -145,7 +145,7 @@ Hand the encoded filters to `cargo-tam-build` to build the next prospecting list
 | builtwith.getDomainSummary | 0 | 200 | 0 |
 | enrichCrm.getFunding | 1 | 200 | 200 |
 | anthropic.instruct (Sonnet, one call) | ~1 | 1 | 1 |
-| **Total** | | | **~204 credits for full Won/Lost analysis on 200 deals** (~4 without the funding axis) |
+| **Total** | | | **~203 credits for full Won/Lost analysis on 200 deals** (~3 without the funding axis) |
 
 The recipe is one-shot — run it once when the user wants to refine ICP, then use the output to drive prospecting going forward. Re-run quarterly to capture pipeline drift.
 

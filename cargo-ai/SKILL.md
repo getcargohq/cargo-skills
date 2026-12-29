@@ -245,7 +245,7 @@ cargo-ai connection connector get-language-models <connector-uuid>
 
 Prices differ by several hundred times between the smallest and largest models, so read them before picking a model for a high-volume agent. Older is not cheaper: `claude-fable-5-1` costs several times `claude-fable-5-2`. `gpt-5`, `gpt-5-mini` and `gpt-5-nano` are legacy and OpenAI lists them as shut down, so move agents off them.
 
-Low temperature (`0.0`–`0.2`) = deterministic, consistent outputs. High temperature (`0.7`+) = creative, varied outputs. For production workflows processing thousands of records, prefer low temperature.
+Low temperature (`0.0`–`0.2`) = deterministic, consistent outputs. High temperature (`0.7`+) = creative, varied outputs. For production workflows processing thousands of records, prefer low temperature. On Claude, only `claude-sonnet-4-6` and `claude-opus-4-6` use it: Cargo drops the setting on newer Claude models, so put the consistency in the prompt (a fixed output format, explicit criteria).
 
 ## Knowledge for RAG (files & libraries)
 
