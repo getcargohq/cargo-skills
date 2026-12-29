@@ -10,6 +10,10 @@ The format is loosely based on [Keep a Changelog](https://keepachangelog.com/en/
 
 ## [Unreleased]
 
+### `cargo-gtm` 2.11.2, `cargo-ai` 3.0.1, `cargo` 1.40.4, plugin 1.40.4: current models only (2026-12-29)
+
+The skills no longer name models that are gone from Cargo's catalog. `claude-3-5-haiku-latest` is replaced by `claude-haiku-5-5` (0.05 → 0.005 per 1k tokens) and `claude-sonnet-4-6` by `claude-sonnet-5-5` (0.2 → 0.1) across the prompt library, recipes and guides. Tier tables in the `anthropic`, `openAi` and `gemini` playbooks, and their rows in the credits cost table, are rebuilt from the product source. Two pieces of advice change with them: Haiku 5.5 is now cheap enough for bulk work, so "switch to openAi nano" is gone, and `temperature` is no longer set on Claude calls, because these models drop it. `gpt-5`, `gpt-5-mini` and `gpt-5-nano` are marked legacy.
+
 ### `cargo-gtm` 2.11.1, `cargo` 1.40.3, `cargo-billing` 2.1.8, `cargo-diagnostics` 1.6.3, plugin 1.40.3: credit costs re-priced (2026-12-16)
 
 Cargo changed the credit cost of several integration actions on 2026-12-16, and every page that quoted an old price, or a sum, ratio or cheapest-first order built on one, now carries the new one: `linkup.instruct` 1 → 0.5 standard / 2 deep (same as `search`); every `peopleDataLabs` action 3 → 4; `FullEnrich.findPhone` 6 → 7 and `findPhoneAndEmail` 7 → 8; `findyMail.findPhone` and `forager.findPhone` 5 → 6; `prospeo.findPhone` 3 → 6; `datagma.findPhone`, `findPhoneAndEmail` and `enrichPerson` 8 → 12; `contactOut.enrich` contact tiers 1 / 2 / 3 → 1 / 4 (emails or phone) / 8 (both); `zeroBounce.verifyEmail` 0.1 → 0.2. The preset tools' declared ranges follow: Find email 1.1–4 → 1.2–4.2, Find phone 3–7 → 4–7, Find LinkedIn URL from email 1–3 → 1–4, Find work email from LinkedIn URL 0.5–3 → 0.5–4. The phone ladder is now `aiArk.findMobilePhone` (0.5) → `prospeo` / `forager` / `findyMail` (6) → `FullEnrich` / `waterfall` (7) → `datagma` (12) → `cleon1` (15), and `zeroBounce` costs double `waterfall.verifyEmail`, the same as `neverBounce`.

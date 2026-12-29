@@ -60,7 +60,7 @@ In a workflow, `state` is where the expression goes (`{{nodes.<enrich-slug>}}`);
 
 ## Anti-patterns
 
-- **Using `instruct` for a yes/no column.** A prompted LLM at 0.05–0.2 per 1,000 tokens, returning a string to parse, does worse at a job this does for 0.01 with a probability attached.
+- **Using `instruct` for a yes/no column.** A prompted LLM returns a string to parse and does worse at a job this does for 0.01 with a probability attached.
 
 ## Position in the waterfall
 

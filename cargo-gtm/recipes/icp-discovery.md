@@ -104,7 +104,7 @@ jq -n --slurpfile won /tmp/won-merged.json --slurpfile lost /tmp/lost-merged.jso
 cargo-ai orchestration action execute \
   --action '{"kind":"connector","integrationSlug":"anthropic","actionSlug":"instruct"}' \
   --data '{
-    "model": "claude-sonnet-4-6",
+    "model": "claude-sonnet-5-5",
     "prompt": "Two arrays: Closed-Won companies and Closed-Lost companies. Compare feature distributions and surface the top 10 signals that differentiate Won from Lost. Return ONLY a JSON array: [{signal, won_rate, lost_rate, difference_pct, why_it_matters}]. Data: <paste /tmp/comparison.json>"
   }' \
   --wait-until-finished
@@ -144,8 +144,8 @@ Hand the encoded filters to `cargo-tam-build` to build the next prospecting list
 | aiArk.enrichCompany | 0.01 | 200 | 2 |
 | builtwith.getDomainSummary | 0 | 200 | 0 |
 | enrichCrm.getFunding | 1 | 200 | 200 |
-| anthropic.instruct (Sonnet, one call) | ~2 | 1 | 2 |
-| **Total** | | | **~204 credits for full Won/Lost analysis on 200 deals** (~4 without the funding axis) |
+| anthropic.instruct (Sonnet, one call) | ~1 | 1 | 1 |
+| **Total** | | | **~203 credits for full Won/Lost analysis on 200 deals** (~3 without the funding axis) |
 
 The recipe is one-shot — run it once when the user wants to refine ICP, then use the output to drive prospecting going forward. Re-run quarterly to capture pipeline drift.
 

@@ -140,8 +140,8 @@ Emails the segment already carried (not found by the tool) do need a paid check:
 B=$(cargo-ai orchestration action execute-batch \
   --action '{"kind":"connector","integrationSlug":"anthropic","actionSlug":"instruct"}' \
   --records "$(jq -c '[.[] | {
-    model: "claude-3-5-haiku-latest",
-    advancedSettings: {temperature: 0.3, maxTokens: 1024},
+    model: "claude-haiku-5-5",
+    advancedSettings: {maxTokens: 1024},
     prompt: ("You are writing the opening line of a first-touch email. The recipient is " + .first_name + " " + .last_name + ", " + .title + " at " + .company_name + ". Signal triggering this outreach: " + .signal_summary + ". Write ONE sentence that references the signal naturally and ties it to a relevant business outcome. No greeting. No follow-up. ≤30 words.")
   }]' /tmp/deliverable.json)" \
   --wait-until-finished | jq -r '.batch.uuid')
@@ -152,7 +152,7 @@ batch_rows "$B" > /tmp/personalized.json   # the line is in cargo_answer
 
 More proven prompts (subject lines, follow-ups, job-change angles): [`../references/prompt-library/index.md`](../references/prompt-library/index.md).
 
-For higher quality at higher cost, swap `claude-3-5-haiku-latest` for `claude-sonnet-4-6` (0.2 credits/1k tokens). For ~8× cheaper at scale: `openAi` with `gpt-5-nano` (0.006 credits/1k tokens vs Haiku's 0.05) — see [`../provider-playbooks/openAi.md`](../provider-playbooks/openAi.md) for the full tier table.
+For higher quality at higher cost, swap `claude-haiku-5-5` (0.005 credits/1k tokens) for `claude-sonnet-5-5` (0.1). See [`../provider-playbooks/anthropic.md`](../provider-playbooks/anthropic.md) for the full tier table.
 
 ### Step 6 — Hand off to the sequencer
 
@@ -196,10 +196,8 @@ For a 500-contact signal segment (Find email + Haiku personalization):
 | Step | Per record | 500 contacts |
 |---|---|---|
 | Find email tool (`email_waterfall`) | 1.2–4.2 per hit, little or nothing per miss | 600–2,100 at most |
-| `anthropic.instruct` (Haiku, 0.05/1k tokens, ~0.5k tokens per line) | ~0.025 | ~13 |
-| **Total** | | **~613 to 2,113**; the 20-row sample's receipt sets the real figure |
-
-Cut personalization ~8× by switching to `openAi.instruct` with `gpt-5-nano` (0.006/1k tokens).
+| `anthropic.instruct` (Haiku 5.5, 0.005/1k tokens, ~0.5k tokens per line) | ~0.0025 | ~1.3 |
+| **Total** | | **~601 to 2,101**; the 20-row sample's receipt sets the real figure |
 
 ## Action shape
 

@@ -280,9 +280,9 @@ Picking between them: **known URL → `parallel.extract`. Plain keyword query �
 
 | Provider | Action | Cost (cheapest model) | Notes |
 |---|---|---|---|
-| openAi | instruct | 0.003 (gpt-6-luna) | Cheapest at-scale. Ladder to 0.5 (gpt-6-astra, gpt-4o). |
-| gemini | instruct | 0.01 (1.5/2.0 Flash) | Cheap large-context. Ladder to 0.25 (3.6 Flash). |
-| anthropic | instruct | 0.05 (Haiku 3.5) | **0.2 for Sonnet**, 2 for Opus (1.6 for Opus 5.5), 4 for Fable 5. Default for high-quality reasoning + structured output. |
+| openAi | instruct | 0.003 (gpt-6-luna) | Cheapest at-scale. Ladder to 0.4 (gpt-6.3-astra); older gpt-6-astra and gpt-4o are 0.5. |
+| gemini | instruct | 0.03 (2.5 Flash) | Cheap large-context, high rate limits. Ladder to 0.25 (3.6 Flash). |
+| anthropic | instruct | 0.005 (Haiku 5.5) | **0.1 for Sonnet 5.5**, 1 for Fable 5.2, 1.6 for Opus 5.5; older models cost more. Default for high-quality reasoning + structured output. |
 | perplexity | instruct | 0.3 (Sonar, `searchContextSize: low`) | Web-grounded research with citations. Ladder to 1 (sonar-pro, high). |
 
 Prices are **per 1k tokens**, not per record. On openAi, gemini and anthropic, `advancedSettings.withWebSearch: true` adds a **0.4 flat charge per call** on top — cheap per token, expensive per row in a batch. Per-model pricing is in [`credits-cost-table.md`](credits-cost-table.md).
